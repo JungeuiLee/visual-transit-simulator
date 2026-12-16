@@ -1,0 +1,15 @@
+dist/
+node_modules/
+test-results/
+playwright-report/
+package-lock.json
+# Course-provided documents
+README.md
+TEAM_PE.md
+# Machine-local Claude Code settings (untracked, rewritten by Claude Code)
+.claude/settings.local.json
+
+# Browser libraries copied unchanged from the Java app, and the generated client script
+public/web_graphics/p5.js
+public/web_graphics/d3.v4.min.js
+public/web_graphics/sketch.js

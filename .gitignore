@@ -1,0 +1,11 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+blob-report/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+# Generated from src/client by tsc
+public/web_graphics/sketch.js
