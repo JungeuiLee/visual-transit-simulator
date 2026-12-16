@@ -67,7 +67,7 @@ docs/rpi/        Research-Plan-Implement documents
 | `webapp/web_graphics/*` (`p5.js`, `d3.v4.min.js`)            | `public/web_graphics/` (copies)   |
 | `resources/config.txt`                                       | copy in the repo, read by default |
 
-`ARCHITECTURE.md` (later) will hold the full class-by-class table.
+`ARCHITECTURE.md` ("Java → TypeScript mapping") has the full class-by-class table.
 
 ## Porting a Java class
 
@@ -85,7 +85,7 @@ docs/rpi/        Research-Plan-Implement documents
   `splice(i, 1)[0]`; `add(i, x)` becomes `splice(i, 0, x)`.
 - `String.equals` becomes `===`; `RuntimeException` becomes `throw new Error(...)`.
 - JSON sent to the browser must match Gson output: same keys, same order, same values.
-- Console output is **not** part of the contract (README, "The contract"). Keep the
+- Console output is **not** part of the contract ("Stack and contract" above). Keep the
   `console.log` messages already ported from `System.out.println`, but do not add work or
   tests just to match Java's console text.
 - Imports use the `.js` extension (`import { Bus } from "./Bus.js"`).
@@ -138,7 +138,7 @@ Enforced by `npm run arch` (`.dependency-cruiser.cjs`), all at severity `error`:
 6. `src/web` does not import `src/model`, `src/simulation` or `src/server`.
 7. `src/model`, `src/simulation` and `src/server` do not import `src/web`.
 
-More details will be in `ARCHITECTURE.md` later.
+`ARCHITECTURE.md` ("Dependency rules") explains each rule.
 
 ## Hooks
 
