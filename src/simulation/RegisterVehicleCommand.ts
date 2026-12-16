@@ -4,7 +4,7 @@ import { SimulatorCommand } from "./SimulatorCommand.js";
 import type { VisualTransitSimulator } from "./VisualTransitSimulator.js";
 
 /**
- * `registerVehicle` (PI3, no Java class): observes the vehicle with the given id.
+ * `registerVehicle` (no Java class): observes the vehicle with the given id.
  * The simulator sends the reply, `observedVehicle`.
  */
 export class RegisterVehicleCommand extends SimulatorCommand {

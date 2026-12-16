@@ -46,7 +46,7 @@ export class WebServerSession implements JsonSession {
     webServerState.getCommands().set("update", new UpdateCommand(simulator));
     webServerState.getCommands().set("initLines", new InitLinesCommand(simulator));
     webServerState.getCommands().set("pause", new PauseCommand(simulator));
-    // PI3 commands
+    // line issue and observed vehicle commands (no Java class)
     webServerState.getCommands().set("lineIssue", new LineIssueCommand(simulator));
     webServerState.getCommands().set("registerVehicle", new RegisterVehicleCommand(simulator));
   }

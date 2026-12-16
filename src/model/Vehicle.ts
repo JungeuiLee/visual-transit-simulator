@@ -5,7 +5,7 @@ import type { PassengerUnloader } from "./PassengerUnloader.js";
 import type { Position } from "./Position.js";
 
 export abstract class Vehicle {
-  // how many CO2 values a vehicle keeps (PI3)
+  // CO2 history: how many values a vehicle keeps
   public static readonly CO2_HISTORY_SIZE = 5;
   private id: number;
   private capacity: number;

@@ -86,7 +86,7 @@ export class Bus extends Vehicle {
     for (const passenger of this.getPassengers()) {
       passenger.pasUpdate();
     }
-    // a line with an issue: its vehicles stand (PI3)
+    // line issue: the vehicles of the line stand
     if (this.line.isIssueExist()) {
       return;
     }

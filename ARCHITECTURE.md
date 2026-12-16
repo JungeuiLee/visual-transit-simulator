@@ -2,8 +2,8 @@
 
 How the TypeScript port of the Visual Transit Simulator (VTS) is organised, and how it maps to the
 Java application ([CSCI4821Fall2026/vts](https://github.com/CSCI4821Fall2026/vts)). How to install
-and run the port is in `README.md`. The PI3 features (line issues, the observed vehicle and its CO2
-history, and the new page) have no Java class; they are described in "PI3 features" below.
+and run the port is in `README.md`. The added features (line issues, the observed vehicle and its
+CO2 history, and the new page) have no Java class; they are described in "Added features" below.
 
 ## Layers
 
@@ -50,7 +50,7 @@ through an import.
     its own `VisualTransitSimulator` (reading the config file again) and dispatches each JSON
     message to the matching command from `WebServerSessionState.ts`. It implements `JsonSession`
     and sends replies through the small `Session` interface, so it does not depend on `ws` either.
-- **`src/web/`**: the page, taken from PI3. `sketch.ts` is the p5.js global-mode sketch; the pure
+- **`src/web/`**: the page. `sketch.ts` is the p5.js global-mode sketch; the pure
   modules `occupancy.ts` (stop colours, vehicle transparency), `simStats.ts` (stats panel) and
   `vehicleFilter.ts` (bus/train checkboxes) use neither the browser nor p5, so unit tests import
   them. It has its own `tsconfig.json` (DOM and `@types/p5` global types, no Node types).
@@ -61,7 +61,7 @@ through an import.
 - **`public/`**: the static files the browser loads: `project.html`, the generated `sketch.js`, and
   the libraries `p5.js` and `d3.v4.min.js`, copied unchanged from the Java application.
 - **`tests/`**: Vitest unit tests (`tests/unit/`, mirroring `src/`) and the Playwright end-to-end
-  suite (`tests/e2e/`, from PI3: its own npm package, tsconfig and style, ignored by the root
+  suite (`tests/e2e/`: its own npm package, tsconfig and style, ignored by the root
   ESLint and Prettier). It only uses HTTP and the WebSocket, starts one server per mode on ports
   7777–7785 (`PORT`, `VTS_DETERMINISTIC`, `VTS_CONFIG`), and opens the page in Chromium.
   Production code never imports tests.
@@ -69,7 +69,8 @@ through an import.
 ## Dependency rules
 
 `npm run arch` checks these rules with dependency-cruiser (`.dependency-cruiser.cjs`). Every rule
-has severity `error`, and a `PostToolUse` hook runs them after every edit to a file in `src/`.
+has severity `error`, and a `PostToolUse` hook runs them after every edit to a file in `src/`. A
+`Stop` hook runs them again, with the other checks, before Claude finishes with uncommitted changes.
 
 1. **The model does not use the simulation or the server**
    (`model-not-to-simulation-or-server`). The model is the bottom layer. Buses, stops and
@@ -120,7 +121,7 @@ of the Java runtime, a library or the servlet container.
 | `StorageFacility.java`                                                                       | `src/model/StorageFacility.ts`          |
 | `Train.java`                                                                                 | `src/model/Train.ts`                    |
 | `Vehicle.java`                                                                               | `src/model/Vehicle.ts`                  |
-| _(PI3: the issue of a line, 10 time units)_                                                  | `src/model/Issue.ts`                    |
+| _(line issue: the issue of a line, 10 time units)_                                           | `src/model/Issue.ts`                    |
 | _(Java runtime: `PrintStream`, `Double.toString`, `List.get`, `String.split`, `Scanner`, …)_ | `src/model/JavaCompat.ts`               |
 
 ### Simulation (`…/webserver/` → `src/simulation/`)
@@ -136,9 +137,9 @@ of the Java runtime, a library or the servlet container.
 | `StartCommand.java`                                                     | `src/simulation/StartCommand.ts`           |
 | `UpdateCommand.java`                                                    | `src/simulation/UpdateCommand.ts`          |
 | `PauseCommand.java`                                                     | `src/simulation/PauseCommand.ts`           |
-| _(PI3: `lineIssue`)_                                                    | `src/simulation/LineIssueCommand.ts`       |
-| _(PI3: `registerVehicle`)_                                              | `src/simulation/RegisterVehicleCommand.ts` |
-| _(PI3: the six lines of the observed vehicle)_                          | `src/simulation/VehicleText.ts`            |
+| _(line issue: the `lineIssue` command)_                                 | `src/simulation/LineIssueCommand.ts`       |
+| _(observed vehicle: the `registerVehicle` command)_                     | `src/simulation/RegisterVehicleCommand.ts` |
+| _(observed vehicle: its six lines of text)_                             | `src/simulation/VehicleText.ts`            |
 | _(Gson 2.8.6: `JsonObject`, `JsonArray`, `getAsInt`, `getAsString`, …)_ | `src/simulation/GsonCompat.ts`             |
 | _(the part of `WebServerSession` the commands use: `sendJson`)_         | `src/simulation/JsonSession.ts`            |
 
@@ -156,20 +157,21 @@ of the Java runtime, a library or the servlet container.
 
 ### Browser (`webapp/web_graphics/` → `src/web/` and `public/web_graphics/`)
 
-The Java `sketch.js` is no longer ported line by line: PI3's page replaced it.
+The Java `sketch.js` is no longer ported line by line: a new page with the added features
+replaced it.
 
-| Java                                        | TypeScript                                                                                       |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `webapp/web_graphics/sketch.js`             | `src/web/sketch.ts` (PI3), bundled to `public/web_graphics/sketch.js` (generated, not committed) |
-| _(PI3: stop colours, vehicle transparency)_ | `src/web/occupancy.ts`                                                                           |
-| _(PI3: stats panel)_                        | `src/web/simStats.ts`                                                                            |
-| _(PI3: bus/train checkboxes)_               | `src/web/vehicleFilter.ts`                                                                       |
-| _(Mappa, loaded from unpkg)_                | `src/web/mappa.d.ts`                                                                             |
-| _(the build of the page)_                   | `scripts/build-web.mjs` (esbuild, `MAPBOX_TOKEN` from `.env`; template `.env.example`)           |
-| `webapp/web_graphics/project.html`          | `public/web_graphics/project.html` (written for the port: same resources, in the same order)     |
-| `webapp/web_graphics/p5.js`                 | `public/web_graphics/p5.js` (copied unchanged)                                                   |
-| `webapp/web_graphics/d3.v4.min.js`          | `public/web_graphics/d3.v4.min.js` (copied unchanged)                                            |
-| `webapp/web_graphics/p5.min.js`             | not ported: the Java page never loads it                                                         |
+| Java                                              | TypeScript                                                                                            |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `webapp/web_graphics/sketch.js`                   | `src/web/sketch.ts` (new page), bundled to `public/web_graphics/sketch.js` (generated, not committed) |
+| _(occupancy: stop colours, vehicle transparency)_ | `src/web/occupancy.ts`                                                                                |
+| _(stats panel)_                                   | `src/web/simStats.ts`                                                                                 |
+| _(vehicle filter: bus/train checkboxes)_          | `src/web/vehicleFilter.ts`                                                                            |
+| _(Mappa, loaded from unpkg)_                      | `src/web/mappa.d.ts`                                                                                  |
+| _(the build of the page)_                         | `scripts/build-web.mjs` (esbuild, `MAPBOX_TOKEN` from `.env`; template `.env.example`)                |
+| `webapp/web_graphics/project.html`                | `public/web_graphics/project.html` (written for the port: same resources, in the same order)          |
+| `webapp/web_graphics/p5.js`                       | `public/web_graphics/p5.js` (copied unchanged)                                                        |
+| `webapp/web_graphics/d3.v4.min.js`                | `public/web_graphics/d3.v4.min.js` (copied unchanged)                                                 |
+| `webapp/web_graphics/p5.min.js`                   | not ported: the Java page never loads it                                                              |
 
 ### Other files
 
@@ -179,9 +181,9 @@ The Java `sketch.js` is no longer ported line by line: PI3's page replaced it.
 | `app/build.gradle`, `settings.gradle`, `gradle/*`, `gradlew*` | `package.json`, `package-lock.json`, `tsconfig*.json`, `src/web/tsconfig.json` |
 | `app/config/checkstyle/google_checks.xml`                     | `eslint.config.js`, `.prettierrc.json`                                         |
 
-## PI3 features
+## Added features
 
-These have no Java class; the PI3 code was their specification.
+These have no Java class.
 
 - **Line issue.** `Line` owns an `Issue` (a countdown of `Issue.DURATION` = 10 time units) that it
   passes to its shallow copies, so every vehicle of the line sees the same issue. `createIssue()`

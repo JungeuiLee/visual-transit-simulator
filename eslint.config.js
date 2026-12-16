@@ -10,7 +10,7 @@ export default tseslint.config(
       "test-results/",
       "playwright-report/",
       "public/",
-      // its own package, style and tsconfig (tests/e2e/README.md), as in PI3
+      // its own package, style and tsconfig (tests/e2e/README.md)
       "tests/e2e/",
     ],
   },

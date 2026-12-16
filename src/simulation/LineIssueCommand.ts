@@ -3,7 +3,7 @@ import type { JsonSession } from "./JsonSession.js";
 import { SimulatorCommand } from "./SimulatorCommand.js";
 import type { VisualTransitSimulator } from "./VisualTransitSimulator.js";
 
-/** `lineIssue` (PI3, no Java class): creates an issue on the line with the given id. No reply. */
+/** `lineIssue` (no Java class): creates an issue on the line with the given id. No reply. */
 export class LineIssueCommand extends SimulatorCommand {
   private simulator: VisualTransitSimulator;
 

@@ -10,7 +10,7 @@ export class Line {
   private type: string;
   private outboundRoute: Route;
   private inboundRoute: Route;
-  // shared with every copy of the line, so that the vehicles of the line see it (PI3)
+  // line issue: shared with every copy of the line, so that the vehicles of the line see it
   private issue: Issue;
 
   /**

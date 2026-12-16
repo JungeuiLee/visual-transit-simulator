@@ -5,7 +5,7 @@ import type { Vehicle } from "../model/Vehicle.js";
 const SEPARATOR = "-----------------------------"; // 29 dashes
 
 /**
- * The text that the page shows for the observed vehicle (PI3, no Java class): six lines with the
+ * The text that the page shows for the observed vehicle (no Java class): six lines with the
  * id, the type, the position, the passengers and the CO2 history, newest first.
  *
  * @param vehicle observed vehicle

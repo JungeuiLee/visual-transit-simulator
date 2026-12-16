@@ -17,7 +17,10 @@ export interface TwoStopLine {
   line: Line;
 }
 
-/** A two-stop line in both directions (Blegen, Coffman), `distance` apart (PI3 tests). */
+/**
+ * A two-stop line in both directions (Blegen, Coffman), `distance` apart, for the line issue and
+ * CO2 history tests.
+ */
 export function twoStopLine(type = Line.BUS_LINE, distance = 1.0): TwoStopLine {
   const stop1 = new Stop(0, "test stop 1", BLEGEN);
   const stop2 = new Stop(1, "test stop 2", COFFMAN);

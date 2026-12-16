@@ -5,8 +5,8 @@ that simulates buses and trains on the University of Minnesota campus
 ([CSCI4821Fall2026/vts](https://github.com/CSCI4821Fall2026/vts)). A Node.js server runs one
 simulation per browser connection and sends its state over a WebSocket. A p5.js page draws the
 vehicles and stops on a Mapbox map. The port keeps the Java application's behaviour, quirks
-included; the few known differences are listed at the end. On top of it, the PI3 features add line
-issues, an observed vehicle with its CO2 history, and a richer page (see "PI3 features").
+included; the few known differences are listed at the end. On top of it, the port adds line
+issues, an observed vehicle with its CO2 history, and a richer page (see "Added features").
 
 ## Install and run
 
@@ -45,7 +45,7 @@ map image.
 The page still loads Mappa (unpkg) and Mapbox's script and stylesheet from the internet, as the
 Java page does, so the browser needs internet access for the map.
 
-## PI3 features
+## Added features
 
 Server (WebSocket commands, no Java class):
 
@@ -72,20 +72,20 @@ Page (`src/web`, replaces the ported `sketch.js`):
 
 ## npm scripts
 
-| Script                 | What it does                                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`          | Bundles the page once (`build:web`), then runs the server with `tsx watch` (restarts on server changes)        |
-| `npm run build`        | Compiles the server to `dist/` with `tsc`, then bundles the page (`build:web`)                                 |
-| `npm run build:web`    | Bundles `src/web/sketch.ts` into `public/web_graphics/sketch.js` with esbuild, the Mapbox token from `.env`    |
-| `npm start`            | Runs the built server (`node dist/server/main.js`)                                                             |
+| Script                 | What it does                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`          | Bundles the page once (`build:web`), then runs the server with `tsx watch` (restarts on server changes)         |
+| `npm run build`        | Compiles the server to `dist/` with `tsc`, then bundles the page (`build:web`)                                  |
+| `npm run build:web`    | Bundles `src/web/sketch.ts` into `public/web_graphics/sketch.js` with esbuild, the Mapbox token from `.env`     |
+| `npm start`            | Runs the built server (`node dist/server/main.js`)                                                              |
 | `npm run typecheck`    | Type-checks sources, unit tests and configs, then the page (`src/web/tsconfig.json`), then the end-to-end suite |
-| `npm run lint`         | Runs ESLint; any warning fails                                                                                 |
-| `npm run format`       | Formats every file with Prettier                                                                               |
-| `npm run format:check` | Checks formatting with Prettier without changing files                                                         |
-| `npm test`             | Runs the Vitest unit tests in `tests/unit/`                                                                    |
-| `npm run test:e2e`     | Runs the Playwright suite in `tests/e2e/` (its own npm package), which builds and starts its own servers       |
-| `npm run arch`         | Checks the dependency rules in `.dependency-cruiser.cjs`                                                       |
-| `npm run check`        | Runs format:check, lint, typecheck, arch, test and test:e2e, in that order                                     |
+| `npm run lint`         | Runs ESLint; any warning fails                                                                                  |
+| `npm run format`       | Formats every file with Prettier                                                                                |
+| `npm run format:check` | Checks formatting with Prettier without changing files                                                          |
+| `npm test`             | Runs the Vitest unit tests in `tests/unit/`                                                                     |
+| `npm run test:e2e`     | Runs the Playwright suite in `tests/e2e/` (its own npm package), which builds and starts its own servers        |
+| `npm run arch`         | Checks the dependency rules in `.dependency-cruiser.cjs`                                                        |
+| `npm run check`        | Runs format:check, lint, typecheck, arch, test and test:e2e, in that order                                      |
 
 ## Environment variables
 
@@ -93,8 +93,8 @@ Page (`src/web`, replaces the ported `sketch.js`):
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `VTS_CONFIG`        | Path of the configuration file. When unset or empty, the server reads `resources/config.txt` (a copy of the Java `config.txt`). The file is read again each time a WebSocket connection opens, as in Java. A relative path is relative to the working directory. |
 | `VTS_DETERMINISTIC` | `1` switches on the deterministic passenger generation of the Java code: no random draws, names cycle `Goldy`, `President`, `Coach`, and destinations follow a counter. The counters live for the whole server process. Read once when the server starts.        |
-| `PORT`              | Port of the HTTP server and the WebSocket endpoint. When unset or empty, `7777`. Anything but a whole number from 0 to 65535 stops the server at startup. The end-to-end suite uses it to run several servers side by side.                                     |
-| `MAPBOX_TOKEN`      | Build time only, normally set in `.env`: the Mapbox token that `npm run build:web` inlines into the page. Empty or unset: no map image.                                                                                                                     |
+| `PORT`              | Port of the HTTP server and the WebSocket endpoint. When unset or empty, `7777`. Anything but a whole number from 0 to 65535 stops the server at startup. The end-to-end suite uses it to run several servers side by side.                                      |
+| `MAPBOX_TOKEN`      | Build time only, normally set in `.env`: the Mapbox token that `npm run build:web` inlines into the page. Empty or unset: no map image.                                                                                                                          |
 
 The first three are read once by `src/server/main.ts` (through `src/server/ServerEnv.ts`).
 
@@ -127,7 +127,7 @@ TypeScript module.
 | `tsc` for the server, esbuild for the page      | The server runs from `dist/` directly; the page is split into modules and needs one bundled script with the token inlined      |
 | `tsx` for development                           | Runs the TypeScript sources directly and restarts on changes, without a build step                                             |
 | Vitest for unit tests                           | Fast, native ESM and TypeScript support, Jest-style API                                                                        |
-| Playwright for end-to-end tests                 | Starts real servers (`webServer`, one per mode and port), and drives WebSocket clients and a real Chromium page in one suite    |
+| Playwright for end-to-end tests                 | Starts real servers (`webServer`, one per mode and port), and drives WebSocket clients and a real Chromium page in one suite   |
 | ESLint (typescript-eslint) and Prettier         | Lint and format rules, the role checkstyle plays for the Java code                                                             |
 | dependency-cruiser                              | Turns the layering of `ARCHITECTURE.md` into rules that fail the build                                                         |
 | Own `GsonCompat.ts` instead of `JSON.stringify` | The browser must receive Gson's exact output (`1.0` for doubles, key order, escaping), which `JSON.stringify` does not produce |

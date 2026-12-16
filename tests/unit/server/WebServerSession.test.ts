@@ -47,7 +47,7 @@ function smallConfig(lineName: string): string {
 describe("WebServerSession", () => {
   useDeterministicMode();
 
-  it("S40 onOpen registers the six Java commands in Java's order, then the two PI3 commands; onClose clears the session", () => {
+  it("S40 onOpen registers the six Java commands in Java's order, then lineIssue and registerVehicle; onClose clears the session", () => {
     captureConsole();
     const { server, client } = open();
     expect([...server.getWebServerState().getCommands().keys()]).toEqual([

@@ -1,5 +1,5 @@
 /**
- * The issue of one line: how many time units its vehicles still have to stand (PI3, no Java class).
+ * The issue of one line: how many time units its vehicles still have to stand (no Java class).
  */
 export class Issue {
   public static readonly DURATION = 10;

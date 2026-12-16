@@ -19,7 +19,7 @@ function open(): { server: WebServerSession; sent: string[] } {
   return { server, sent };
 }
 
-describe("WebServerSession PI3 commands", () => {
+describe("WebServerSession line issue and observed vehicle commands", () => {
   useDeterministicMode();
 
   it("dispatches lineIssue: bus 1000 keeps its position in the next update", () => {

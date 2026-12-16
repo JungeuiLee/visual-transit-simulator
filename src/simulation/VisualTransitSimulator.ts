@@ -32,9 +32,9 @@ export class VisualTransitSimulator {
   private storageFacility: StorageFacility;
   private webServerSession: JsonSession;
   private paused = false;
-  // set by start(); a line issue before it is ignored (PI3)
+  // set by start(); a line issue before it is ignored
   private started = false;
-  // the vehicle whose text this session gets (PI3)
+  // the vehicle whose text this session gets
   private observedVehicle: Vehicle | null = null;
 
   /**
@@ -86,7 +86,7 @@ export class VisualTransitSimulator {
   }
 
   /**
-   * Creates an issue on the line with this id (PI3).
+   * Creates an issue on the line with this id (no Java method).
    * Ignored before start and for an id of no line.
    *
    * @param lineId id of the line, as text
@@ -104,7 +104,7 @@ export class VisualTransitSimulator {
   }
 
   /**
-   * Observes the active vehicle with this id and sends its text (PI3).
+   * Observes the active vehicle with this id and sends its text (no Java method).
    * Ignored for an id of no active vehicle.
    *
    * @param vehicleId id of the vehicle, as text
@@ -206,11 +206,11 @@ export class VisualTransitSimulator {
           currRoute.report(SYSTEM_OUT);
         }
       }
-      // count down the line issues (PI3)
+      // count down the line issues
       for (const line of this.lines) {
         line.update();
       }
-      // send the text of the observed vehicle; an empty text when it has completed its trip (PI3)
+      // send the text of the observed vehicle; an empty text when it has completed its trip
       if (this.observedVehicle !== null) {
         if (this.activeVehicles.includes(this.observedVehicle)) {
           this.sendObservedVehicle(vehicleText(this.observedVehicle));
@@ -241,7 +241,7 @@ export class VisualTransitSimulator {
   }
 
   /**
-   * Sends the text that the page shows for the observed vehicle (PI3).
+   * Sends the text that the page shows for the observed vehicle (no Java method).
    *
    * @param text the text, or "" when the vehicle has completed its trip
    */
