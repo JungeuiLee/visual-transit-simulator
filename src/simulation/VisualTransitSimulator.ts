@@ -7,7 +7,9 @@ import { StorageFacility } from "../model/StorageFacility.js";
 import { Train } from "../model/Train.js";
 import type { Vehicle } from "../model/Vehicle.js";
 import { ConfigManager } from "./ConfigManager.js";
+import { JsonObject } from "./GsonCompat.js";
 import type { JsonSession } from "./JsonSession.js";
+import { vehicleText } from "./VehicleText.js";
 
 /** Java's System.out for the report() calls (docs/rpi/02-simulation/plan.md Q6). */
 const SYSTEM_OUT: PrintStream = {
@@ -30,6 +32,10 @@ export class VisualTransitSimulator {
   private storageFacility: StorageFacility;
   private webServerSession: JsonSession;
   private paused = false;
+  // set by start(); a line issue before it is ignored
+  private started = false;
+  // the vehicle whose text this session gets
+  private observedVehicle: Vehicle | null = null;
 
   /**
    * Constructor for Simulation.
@@ -76,6 +82,41 @@ export class VisualTransitSimulator {
       this.timeSinceLastVehicle.splice(i, 0, 0);
     }
     this.simulationTimeElapsed = 0;
+    this.started = true;
+  }
+
+  /**
+   * Creates an issue on the line with this id (no Java method).
+   * Ignored before start and for an id of no line.
+   *
+   * @param lineId id of the line, as text
+   */
+  public createLineIssue(lineId: string): void {
+    if (!this.started) {
+      return;
+    }
+    for (const line of this.lines) {
+      if (String(line.getId()) === lineId) {
+        line.createIssue();
+        return;
+      }
+    }
+  }
+
+  /**
+   * Observes the active vehicle with this id and sends its text (no Java method).
+   * Ignored for an id of no active vehicle.
+   *
+   * @param vehicleId id of the vehicle, as text
+   */
+  public registerVehicle(vehicleId: string): void {
+    for (const vehicle of this.activeVehicles) {
+      if (String(vehicle.getId()) === vehicleId) {
+        this.observedVehicle = vehicle;
+        this.sendObservedVehicle(vehicleText(vehicle));
+        return;
+      }
+    }
   }
 
   /**
@@ -165,6 +206,19 @@ export class VisualTransitSimulator {
           currRoute.report(SYSTEM_OUT);
         }
       }
+      // count down the line issues
+      for (const line of this.lines) {
+        line.update();
+      }
+      // send the text of the observed vehicle; an empty text when it has completed its trip
+      if (this.observedVehicle !== null) {
+        if (this.activeVehicles.includes(this.observedVehicle)) {
+          this.sendObservedVehicle(vehicleText(this.observedVehicle));
+        } else {
+          this.sendObservedVehicle("");
+          this.observedVehicle = null;
+        }
+      }
     }
   }
 
@@ -184,6 +238,18 @@ export class VisualTransitSimulator {
       }
     }
     throw new Error("Could not find the line of the route");
+  }
+
+  /**
+   * Sends the text that the page shows for the observed vehicle (no Java method).
+   *
+   * @param text the text, or "" when the vehicle has completed its trip
+   */
+  private sendObservedVehicle(text: string): void {
+    const data = new JsonObject();
+    data.addProperty("command", "observedVehicle");
+    data.addProperty("text", text);
+    this.webServerSession.sendJson(data);
   }
 
   public getRoutes(): Route[] {

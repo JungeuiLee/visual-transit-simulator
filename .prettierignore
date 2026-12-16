@@ -2,9 +2,10 @@ dist/
 node_modules/
 test-results/
 playwright-report/
+# the end-to-end suite: its own package, style and tsconfig (tests/e2e/README.md)
+tests/e2e/
 package-lock.json
 # Course-provided documents
-README.md
 TEAM_PE.md
 # Machine-local Claude Code settings (untracked, rewritten by Claude Code)
 .claude/settings.local.json

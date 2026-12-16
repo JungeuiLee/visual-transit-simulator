@@ -3,7 +3,9 @@ import { GetVehiclesCommand } from "../simulation/GetVehiclesCommand.js";
 import { getAsJsonObject, getMemberAsString, type JsonObject } from "../simulation/GsonCompat.js";
 import { InitLinesCommand } from "../simulation/InitLinesCommand.js";
 import type { JsonSession } from "../simulation/JsonSession.js";
+import { LineIssueCommand } from "../simulation/LineIssueCommand.js";
 import { PauseCommand } from "../simulation/PauseCommand.js";
+import { RegisterVehicleCommand } from "../simulation/RegisterVehicleCommand.js";
 import { StartCommand } from "../simulation/StartCommand.js";
 import { UpdateCommand } from "../simulation/UpdateCommand.js";
 import { VisualTransitSimulator } from "../simulation/VisualTransitSimulator.js";
@@ -44,6 +46,9 @@ export class WebServerSession implements JsonSession {
     webServerState.getCommands().set("update", new UpdateCommand(simulator));
     webServerState.getCommands().set("initLines", new InitLinesCommand(simulator));
     webServerState.getCommands().set("pause", new PauseCommand(simulator));
+    // line issue and observed vehicle commands (no Java class)
+    webServerState.getCommands().set("lineIssue", new LineIssueCommand(simulator));
+    webServerState.getCommands().set("registerVehicle", new RegisterVehicleCommand(simulator));
   }
 
   /**

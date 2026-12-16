@@ -5,6 +5,8 @@ import type { PassengerUnloader } from "./PassengerUnloader.js";
 import type { Position } from "./Position.js";
 
 export abstract class Vehicle {
+  // CO2 history: how many values a vehicle keeps
+  public static readonly CO2_HISTORY_SIZE = 5;
   private id: number;
   private capacity: number;
   //the speed is in distance over a time unit
@@ -12,6 +14,8 @@ export abstract class Vehicle {
   private loader: PassengerLoader;
   private unloader: PassengerUnloader;
   private passengers: Passenger[];
+  // the CO2 of the latest time units, newest first
+  private co2History: number[];
   // Java leaves name and position null until a subclass constructor sets them
   // (Bus and Train set both before returning).
   private name!: string;
@@ -39,6 +43,7 @@ export abstract class Vehicle {
     this.loader = loader;
     this.unloader = unloader;
     this.passengers = [];
+    this.co2History = [];
   }
 
   public abstract report(out: PrintStream): void;
@@ -52,6 +57,25 @@ export abstract class Vehicle {
   public abstract update(): void;
 
   public abstract getCurrentCO2Emission(): number;
+
+  /**
+   * Records the CO2 of this time unit. The subclass calls it in update(), after the move.
+   */
+  protected recordCO2Emission(): void {
+    this.co2History.unshift(this.getCurrentCO2Emission());
+    if (this.co2History.length > Vehicle.CO2_HISTORY_SIZE) {
+      this.co2History.pop();
+    }
+  }
+
+  /**
+   * The CO2 of the latest time units, newest first.
+   *
+   * @return a copy of the history
+   */
+  public getCO2History(): number[] {
+    return [...this.co2History];
+  }
 
   public getId(): number {
     return this.id;

@@ -2,7 +2,8 @@
 
 How the TypeScript port of the Visual Transit Simulator (VTS) is organised, and how it maps to the
 Java application ([CSCI4821Fall2026/vts](https://github.com/CSCI4821Fall2026/vts)). How to install
-and run the port is in `PORT.md`.
+and run the port is in `README.md`. The added features (line issues, the observed vehicle and its
+CO2 history, and the new page) have no Java class; they are described in "Added features" below.
 
 ## Layers
 
@@ -11,14 +12,14 @@ below it. The browser code is separate: it reaches the server only over the WebS
 through an import.
 
 ```
- browser   src/client/sketch.ts ──tsc──▶ public/web_graphics/sketch.js
+ browser   src/web/*.ts ──esbuild (+ MAPBOX_TOKEN from .env)──▶ public/web_graphics/sketch.js
            + project.html, p5.js, d3.v4.min.js   (served under /project/web_graphics/)
-                │  WebSocket ws://localhost:7777/project/simulator  (subprotocol web_server)
+                │  WebSocket ws://localhost:PORT/project/simulator  (PORT 7777 by default, subprotocol web_server)
                 ▼
  src/server/      HTTP + WebSocket: serves public/, one WebServerSession per connection
                 │
                 ▼
- src/simulation/  VisualTransitSimulator, ConfigManager, the six commands, Gson-compatible JSON
+ src/simulation/  VisualTransitSimulator, ConfigManager, the eight commands, Gson-compatible JSON
                 │
                 ▼
  src/model/       buses, trains, stops, routes, lines, passengers (pure logic, no I/O)
@@ -37,8 +38,10 @@ through an import.
   arguments with Gson's rules.
 - **`src/server/`**: the process entry point and everything Tomcat and gretty do for the Java
   application.
-  - `main.ts` reads `VTS_CONFIG` and `VTS_DETERMINISTIC` once (through `ServerEnv.ts`), sets the
-    deterministic flags, serves `public/` under `/project/` (`static.ts`) and listens on port 7777.
+  - `main.ts` reads `VTS_CONFIG`, `VTS_DETERMINISTIC` and `PORT` once (through `ServerEnv.ts`),
+    sets the deterministic flags, serves `public/` under `/project/` (`static.ts`) and listens on
+    `PORT` (7777 when unset or empty). The end-to-end suite starts several servers on different
+    ports.
   - `SimulatorEndpoint.ts` is the only module that uses `ws`. It accepts WebSocket upgrades on
     `/project/simulator`, answers with the `web_server` subprotocol when the client offers it, and
     turns socket events into calls on a `WebServerSession`. It also copies Tomcat's error handling:
@@ -47,20 +50,27 @@ through an import.
     its own `VisualTransitSimulator` (reading the config file again) and dispatches each JSON
     message to the matching command from `WebServerSessionState.ts`. It implements `JsonSession`
     and sends replies through the small `Session` interface, so it does not depend on `ws` either.
-- **`src/client/`**: the browser script. `sketch.ts` ports `sketch.js` line by line as a p5.js
-  global-mode classic script (no imports or exports). It has its own `tsconfig.json` (DOM types,
-  no Node types), and `npm run build` compiles it to `public/web_graphics/sketch.js`, which is
-  generated and not committed. `p5-globals.d.ts` and `mappa.d.ts` declare the p5.js 0.10.0 and
-  Mappa functions it uses.
+- **`src/web/`**: the page. `sketch.ts` is the p5.js global-mode sketch; the pure
+  modules `occupancy.ts` (stop colours, vehicle transparency), `simStats.ts` (stats panel) and
+  `vehicleFilter.ts` (bus/train checkboxes) use neither the browser nor p5, so unit tests import
+  them. It has its own `tsconfig.json` (DOM and `@types/p5` global types, no Node types).
+  `npm run build:web` (`scripts/build-web.mjs`) bundles it with esbuild into
+  `public/web_graphics/sketch.js`, which is generated and not committed; the Mapbox token is read
+  from `MAPBOX_TOKEN` in `.env` and inlined as the constant `MAPBOX_TOKEN`. `mappa.d.ts` declares
+  the Mappa functions it uses.
 - **`public/`**: the static files the browser loads: `project.html`, the generated `sketch.js`, and
   the libraries `p5.js` and `d3.v4.min.js`, copied unchanged from the Java application.
-- **`tests/`**: Vitest unit tests (`tests/unit/`, mirroring `src/`) and Playwright end-to-end tests
-  (`tests/e2e/`: WebSocket clients and the browser page). Production code never imports tests.
+- **`tests/`**: Vitest unit tests (`tests/unit/`, mirroring `src/`) and the Playwright end-to-end
+  suite (`tests/e2e/`: its own npm package, tsconfig and style, ignored by the root
+  ESLint and Prettier). It only uses HTTP and the WebSocket, starts one server per mode on ports
+  7777–7785 (`PORT`, `VTS_DETERMINISTIC`, `VTS_CONFIG`), and opens the page in Chromium.
+  Production code never imports tests.
 
 ## Dependency rules
 
 `npm run arch` checks these rules with dependency-cruiser (`.dependency-cruiser.cjs`). Every rule
-has severity `error`, and a `PostToolUse` hook runs them after every edit to a file in `src/`.
+has severity `error`, and a `PostToolUse` hook runs them after every edit to a file in `src/`. A
+`Stop` hook runs them again, with the other checks, before Claude finishes with uncommitted changes.
 
 1. **The model does not use the simulation or the server**
    (`model-not-to-simulation-or-server`). The model is the bottom layer. Buses, stops and
@@ -73,13 +83,13 @@ has severity `error`, and a `PostToolUse` hook runs them after every edit to a f
 3. **Only the server does networking** (`model-and-simulation-no-networking`). `src/model` and
    `src/simulation` may not import `ws`, `node:http` or `node:net`. HTTP and WebSocket code stays in
    `src/server`, so the model and the simulation can be unit-tested without a server.
-4. **The browser code does not use the server-side code** (`client-not-to-app`). `src/client` may
+4. **The browser code does not use the server-side code** (`client-not-to-app`). `src/web` may
    not import `src/model`, `src/simulation` or `src/server`. The browser only knows the JSON
    messages it receives over the WebSocket, as the Java page does; importing Node code into it
    would not run in the browser anyway.
 5. **The server-side code does not use the browser code** (`app-not-to-client`). `src/model`,
-   `src/simulation` and `src/server` may not import `src/client`. The server only serves the
-   compiled `sketch.js` as a file; it never runs browser code.
+   `src/simulation` and `src/server` may not import `src/web`. The server only serves the
+   bundled `sketch.js` as a file; it never runs browser code.
 6. **Production code does not use test code** (`src-not-to-tests`). Nothing under `src/` imports
    from `tests/`, so test helpers and fixtures never end up in the built server.
 7. **No circular dependencies** (`no-circular`). No module may import itself through a chain of
@@ -111,6 +121,7 @@ of the Java runtime, a library or the servlet container.
 | `StorageFacility.java`                                                                       | `src/model/StorageFacility.ts`          |
 | `Train.java`                                                                                 | `src/model/Train.ts`                    |
 | `Vehicle.java`                                                                               | `src/model/Vehicle.ts`                  |
+| _(line issue: the issue of a line, 10 time units)_                                           | `src/model/Issue.ts`                    |
 | _(Java runtime: `PrintStream`, `Double.toString`, `List.get`, `String.split`, `Scanner`, …)_ | `src/model/JavaCompat.ts`               |
 
 ### Simulation (`…/webserver/` → `src/simulation/`)
@@ -126,37 +137,69 @@ of the Java runtime, a library or the servlet container.
 | `StartCommand.java`                                                     | `src/simulation/StartCommand.ts`           |
 | `UpdateCommand.java`                                                    | `src/simulation/UpdateCommand.ts`          |
 | `PauseCommand.java`                                                     | `src/simulation/PauseCommand.ts`           |
+| _(line issue: the `lineIssue` command)_                                 | `src/simulation/LineIssueCommand.ts`       |
+| _(observed vehicle: the `registerVehicle` command)_                     | `src/simulation/RegisterVehicleCommand.ts` |
+| _(observed vehicle: its six lines of text)_                             | `src/simulation/VehicleText.ts`            |
 | _(Gson 2.8.6: `JsonObject`, `JsonArray`, `getAsInt`, `getAsString`, …)_ | `src/simulation/GsonCompat.ts`             |
 | _(the part of `WebServerSession` the commands use: `sendJson`)_         | `src/simulation/JsonSession.ts`            |
 
 ### Server (`…/webserver/` → `src/server/`)
 
-| Java                                                                   | TypeScript                            |
-| ---------------------------------------------------------------------- | ------------------------------------- |
-| `WebServerSession.java`                                                | `src/server/WebServerSession.ts`      |
-| `WebServerSessionState.java`                                           | `src/server/WebServerSessionState.ts` |
-| _(`javax.websocket.Session`: the `sendText` call used)_                | `src/server/Session.ts`               |
-| _(Tomcat: the `@ServerEndpoint` and its error handling)_               | `src/server/SimulatorEndpoint.ts`     |
-| _(classpath config and the code-set `DETERMINISTIC` flags)_            | `src/server/ServerEnv.ts`             |
-| _(gretty `appRun`: start the server on port 7777, context `/project`)_ | `src/server/main.ts`                  |
-| _(Tomcat: static files under `/project/`)_                             | `src/server/static.ts`                |
+| Java                                                                 | TypeScript                            |
+| -------------------------------------------------------------------- | ------------------------------------- |
+| `WebServerSession.java`                                              | `src/server/WebServerSession.ts`      |
+| `WebServerSessionState.java`                                         | `src/server/WebServerSessionState.ts` |
+| _(`javax.websocket.Session`: the `sendText` call used)_              | `src/server/Session.ts`               |
+| _(Tomcat: the `@ServerEndpoint` and its error handling)_             | `src/server/SimulatorEndpoint.ts`     |
+| _(classpath config, the code-set `DETERMINISTIC` flags, and `PORT`)_ | `src/server/ServerEnv.ts`             |
+| _(gretty `appRun`: start the server on `PORT`, context `/project`)_  | `src/server/main.ts`                  |
+| _(Tomcat: static files under `/project/`)_                           | `src/server/static.ts`                |
 
-### Browser (`webapp/web_graphics/` → `src/client/` and `public/web_graphics/`)
+### Browser (`webapp/web_graphics/` → `src/web/` and `public/web_graphics/`)
 
-| Java                                        | TypeScript port                                                                                |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `webapp/web_graphics/sketch.js`             | `src/client/sketch.ts`, compiled to `public/web_graphics/sketch.js` (generated, not committed) |
-| _(p5.js 0.10.0 globals used by the sketch)_ | `src/client/p5-globals.d.ts`                                                                   |
-| _(Mappa, loaded from unpkg)_                | `src/client/mappa.d.ts`                                                                        |
-| `webapp/web_graphics/project.html`          | `public/web_graphics/project.html` (written for the port: same resources, in the same order)   |
-| `webapp/web_graphics/p5.js`                 | `public/web_graphics/p5.js` (copied unchanged)                                                 |
-| `webapp/web_graphics/d3.v4.min.js`          | `public/web_graphics/d3.v4.min.js` (copied unchanged)                                          |
-| `webapp/web_graphics/p5.min.js`             | not ported: the Java page never loads it                                                       |
+The Java `sketch.js` is no longer ported line by line: a new page with the added features
+replaced it.
+
+| Java                                              | TypeScript                                                                                            |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `webapp/web_graphics/sketch.js`                   | `src/web/sketch.ts` (new page), bundled to `public/web_graphics/sketch.js` (generated, not committed) |
+| _(occupancy: stop colours, vehicle transparency)_ | `src/web/occupancy.ts`                                                                                |
+| _(stats panel)_                                   | `src/web/simStats.ts`                                                                                 |
+| _(vehicle filter: bus/train checkboxes)_          | `src/web/vehicleFilter.ts`                                                                            |
+| _(Mappa, loaded from unpkg)_                      | `src/web/mappa.d.ts`                                                                                  |
+| _(the build of the page)_                         | `scripts/build-web.mjs` (esbuild, `MAPBOX_TOKEN` from `.env`; template `.env.example`)                |
+| `webapp/web_graphics/project.html`                | `public/web_graphics/project.html` (written for the port: same resources, in the same order)          |
+| `webapp/web_graphics/p5.js`                       | `public/web_graphics/p5.js` (copied unchanged)                                                        |
+| `webapp/web_graphics/d3.v4.min.js`                | `public/web_graphics/d3.v4.min.js` (copied unchanged)                                                 |
+| `webapp/web_graphics/p5.min.js`                   | not ported: the Java page never loads it                                                              |
 
 ### Other files
 
-| Java                                                          | TypeScript port                                                                   |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `resources/config.txt`                                        | `resources/config.txt` (copy; default when `VTS_CONFIG` is unset)                 |
-| `app/build.gradle`, `settings.gradle`, `gradle/*`, `gradlew*` | `package.json`, `package-lock.json`, `tsconfig*.json`, `src/client/tsconfig.json` |
-| `app/config/checkstyle/google_checks.xml`                     | `eslint.config.js`, `.prettierrc.json`                                            |
+| Java                                                          | TypeScript port                                                                |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `resources/config.txt`                                        | `resources/config.txt` (copy; default when `VTS_CONFIG` is unset)              |
+| `app/build.gradle`, `settings.gradle`, `gradle/*`, `gradlew*` | `package.json`, `package-lock.json`, `tsconfig*.json`, `src/web/tsconfig.json` |
+| `app/config/checkstyle/google_checks.xml`                     | `eslint.config.js`, `.prettierrc.json`                                         |
+
+## Added features
+
+These have no Java class.
+
+- **Line issue.** `Line` owns an `Issue` (a countdown of `Issue.DURATION` = 10 time units) that it
+  passes to its shallow copies, so every vehicle of the line sees the same issue. `createIssue()`
+  starts it (again), `isIssueExist()` reads it, and `update()` counts one time unit.
+  `Bus.move()` and `Train.move()` return right after the passenger update while their line has an
+  issue. `VisualTransitSimulator.createLineIssue(id)` ignores the call before `start` and for an id
+  of no line; `update()` counts down every line's issue after the routes are updated, so paused
+  updates do not count.
+- **CO2 history.** `Vehicle` keeps the CO2 of its last `CO2_HISTORY_SIZE` (5) time units, newest
+  first. `Bus.update()` and `Train.update()` call `recordCO2Emission()` after `move()`, also while
+  their line has an issue. `getCO2History()` returns a copy.
+- **Observed vehicle.** `VisualTransitSimulator.registerVehicle(id)` observes the active vehicle with
+  that id and sends `{"command":"observedVehicle","text":...}` at once; after every update that runs
+  it sends the vehicle's text again, or `""` once (and stops observing) when the vehicle has
+  completed its trip. `VehicleText.ts` builds the six lines. The message is a `GsonCompat`
+  `JsonObject`, like every other reply.
+- **Commands.** `LineIssueCommand` and `RegisterVehicleCommand` read `id` with Gson's
+  `getAsString` rules (a number, a string or a one-element array) and send no reply themselves.
+  `WebServerSession` registers them after the six Java commands.

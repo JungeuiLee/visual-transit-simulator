@@ -86,6 +86,10 @@ export class Bus extends Vehicle {
     for (const passenger of this.getPassengers()) {
       passenger.pasUpdate();
     }
+    // line issue: the vehicles of the line stand
+    if (this.line.isIssueExist()) {
+      return;
+    }
     //actually move
     // Java: double speed = updateDistance(); -- the local is never used (plan D5).
     this.updateDistance();
@@ -136,6 +140,7 @@ export class Bus extends Vehicle {
    */
   public override update(): void {
     this.move();
+    this.recordCO2Emission();
   }
 
   /**

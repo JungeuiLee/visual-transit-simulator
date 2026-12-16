@@ -1,3 +1,4 @@
+import { Issue } from "./Issue.js";
 import type { PrintStream } from "./JavaCompat.js";
 import type { Route } from "./Route.js";
 
@@ -9,6 +10,8 @@ export class Line {
   private type: string;
   private outboundRoute: Route;
   private inboundRoute: Route;
+  // line issue: shared with every copy of the line, so that the vehicles of the line see it
+  private issue: Issue;
 
   /**
    * Constructor for a Line.
@@ -18,6 +21,7 @@ export class Line {
    * @param type          line type
    * @param outboundRoute outbound route
    * @param inboundRoute  inbound route
+   * @param issue         issue of the line, shared by its copies
    */
   public constructor(
     id: number,
@@ -25,12 +29,14 @@ export class Line {
     type: string,
     outboundRoute: Route,
     inboundRoute: Route,
+    issue: Issue = new Issue(),
   ) {
     this.id = id;
     this.name = name;
     this.type = type;
     this.outboundRoute = outboundRoute;
     this.inboundRoute = inboundRoute;
+    this.issue = issue;
   }
 
   /**
@@ -62,8 +68,27 @@ export class Line {
       this.type,
       this.outboundRoute.shallowCopy(),
       this.inboundRoute.shallowCopy(),
+      this.issue,
     );
     return shallowCopy;
+  }
+
+  /**
+   * Starts an issue on the line; an issue that is already running starts again.
+   */
+  public createIssue(): void {
+    this.issue.start();
+  }
+
+  public isIssueExist(): boolean {
+    return this.issue.isActive();
+  }
+
+  /**
+   * Counts one time unit of the issue. The simulator calls it, once per time unit.
+   */
+  public update(): void {
+    this.issue.update();
   }
 
   public getId(): number {

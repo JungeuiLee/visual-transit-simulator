@@ -22,20 +22,23 @@ HTTP with `node:http`; WebSocket with the `ws` package.
 - WebSocket: `ws://localhost:7777/project/simulator`, subprotocol `web_server`
 - `VTS_CONFIG`: path of the configuration file (default: our copy of `config.txt`)
 - `VTS_DETERMINISTIC=1`: deterministic passenger generation (see below)
+- `PORT`: server port (default 7777; the e2e suite runs servers on 7777–7785)
+- `MAPBOX_TOKEN` in `.env` (never committed; template `.env.example`): inlined into the page by `npm run build:web`
 
 ## Commands
 
 | Command                | What it does                                                  |
 | ---------------------- | ------------------------------------------------------------- |
-| `npm run dev`          | Compile `src/client` once, then `tsx watch` the server (7777) |
-| `npm run build`        | `tsc`: server to `dist/`, `src/client` to `public/`           |
+| `npm run dev`          | `build:web` once, then `tsx watch` the server (7777)          |
+| `npm run build`        | `tsc`: server to `dist/`, then `build:web`                    |
+| `npm run build:web`    | esbuild: `src/web` to `public/web_graphics/sketch.js` (.env)  |
 | `npm start`            | Run the built server (`node dist/server/main.js`)             |
-| `npm run typecheck`    | `tsc --noEmit`: root config, then `src/client/tsconfig.json`  |
+| `npm run typecheck`    | `tsc --noEmit`: root, `src/web`, then the e2e package         |
 | `npm run lint`         | ESLint, `--max-warnings 0`                                    |
 | `npm run format`       | Prettier, write                                               |
 | `npm run format:check` | Prettier, check only                                          |
 | `npm test`             | Vitest unit tests (`tests/unit`)                              |
-| `npm run test:e2e`     | Playwright (`tests/e2e`); builds and starts a fresh server    |
+| `npm run test:e2e`     | Playwright (`tests/e2e` package); builds, starts 9 servers    |
 | `npm run arch`         | dependency-cruiser rules on `src/`                            |
 | `npm run check`        | format:check, lint, typecheck, arch, test, test:e2e, in order |
 
@@ -47,10 +50,11 @@ Run `npm run check` before saying a change is done.
 src/model/       domain model (no I/O, no networking)
 src/simulation/  simulator, config reading, commands
 src/server/      HTTP server, WebSocket sessions, entry point (main.ts)
-src/client/      browser script (sketch.ts, p5 global mode), compiled to public/web_graphics/sketch.js
+src/web/         the page (sketch.ts, p5 global mode), bundled to public/web_graphics/sketch.js
+scripts/         build-web.mjs (esbuild, Mapbox token from .env)
 public/          static browser files, served under /project/
 tests/unit/      Vitest
-tests/e2e/       Playwright (WebSocket clients and browser)
+tests/e2e/       Playwright suite, its own npm package (WebSocket clients and browser)
 docs/rpi/        Research-Plan-Implement documents
 ```
 
@@ -59,7 +63,7 @@ docs/rpi/        Research-Plan-Implement documents
 | `java/.../project/model/*`                                   | `src/model/`                      |
 | `java/.../project/webserver/*` (simulator, config, commands) | `src/simulation/`                 |
 | `java/.../project/webserver/WebServerSession*`               | `src/server/`                     |
-| `webapp/web_graphics/sketch.js`                              | `src/client/sketch.ts`            |
+| `webapp/web_graphics/sketch.js`                              | `src/web/sketch.ts` (new page)    |
 | `webapp/web_graphics/*` (`p5.js`, `d3.v4.min.js`)            | `public/web_graphics/` (copies)   |
 | `resources/config.txt`                                       | copy in the repo, read by default |
 
@@ -131,8 +135,8 @@ Enforced by `npm run arch` (`.dependency-cruiser.cjs`), all at severity `error`:
 3. `src/model` and `src/simulation` do not import `ws`, `node:http` or `node:net`.
 4. `src` does not import `tests`.
 5. No circular dependencies.
-6. `src/client` does not import `src/model`, `src/simulation` or `src/server`.
-7. `src/model`, `src/simulation` and `src/server` do not import `src/client`.
+6. `src/web` does not import `src/model`, `src/simulation` or `src/server`.
+7. `src/model`, `src/simulation` and `src/server` do not import `src/web`.
 
 More details will be in `ARCHITECTURE.md` later.
 
@@ -141,6 +145,10 @@ More details will be in `ARCHITECTURE.md` later.
 `PostToolUse` hooks on `Edit|Write` (`.claude/hooks/`): Prettier on the changed `.ts` file,
 `tsc --noEmit`, ESLint on the file, and `npm run arch` for files in `src/`. A blocked edit
 (exit 2) must be fixed before going on; do not work around the hooks.
+
+A `Stop` hook (`stop-check.sh`) also catches files changed with Bash: when there are uncommitted
+changes, it runs format:check, lint, typecheck, arch and the unit tests on the whole project before
+Claude finishes, and blocks once (exit 2) if one fails.
 
 ## Git
 

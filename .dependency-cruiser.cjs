@@ -25,16 +25,16 @@ module.exports = {
     {
       name: "client-not-to-app",
       severity: "error",
-      comment: "Browser code (src/client) must not import the model, the simulation or the server.",
-      from: { path: "^src/client/" },
+      comment: "Browser code (src/web) must not import the model, the simulation or the server.",
+      from: { path: "^src/web/" },
       to: { path: "^src/(model|simulation|server)/" },
     },
     {
       name: "app-not-to-client",
       severity: "error",
-      comment: "The server serves the generated client script; it never imports browser code.",
+      comment: "The server serves the bundled page script; it never imports browser code.",
       from: { path: "^src/(model|simulation|server)/" },
-      to: { path: "^src/client/" },
+      to: { path: "^src/web/" },
     },
     {
       name: "src-not-to-tests",

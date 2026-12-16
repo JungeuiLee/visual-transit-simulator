@@ -7,5 +7,15 @@ coverage/
 *.tsbuildinfo
 .DS_Store
 
-# Generated from src/client by tsc
+# Generated from src/web by esbuild (npm run build:web)
 public/web_graphics/sketch.js
+
+# Local settings: the Mapbox token (see .env.example)
+.env
+
+# End-to-end suite (its own package): dependencies, reports and server logs
+tests/e2e/node_modules/
+tests/e2e/playwright-report/
+tests/e2e/test-results/
+tests/e2e/blob-report/
+tests/e2e/server-logs/

@@ -8,7 +8,6 @@ import { readServerEnv } from "./ServerEnv.js";
 import { attach } from "./SimulatorEndpoint.js";
 import { contentTypeFor, requestPathname, resolveStaticPath } from "./static.js";
 
-const PORT = 7777;
 const URL_PREFIX = "/project/";
 // Same relative locations from src/server (tsx) and dist/server (node).
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -47,8 +46,8 @@ const server = createServer((req, res) => {
 // The WebSocket endpoint; the config file is read again at every connection open.
 attach(server, env.configFile);
 
-server.listen(PORT, "0.0.0.0", () => {
+server.listen(env.port, "0.0.0.0", () => {
   console.log(
-    `VTS listening on http://localhost:${String(PORT)}/project/web_graphics/project.html`,
+    `VTS listening on http://localhost:${String(env.port)}/project/web_graphics/project.html`,
   );
 });
