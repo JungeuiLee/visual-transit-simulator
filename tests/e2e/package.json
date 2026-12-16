@@ -1,0 +1,19 @@
+{
+  "name": "vts-e2e",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "playwright test",
+    "test:phases": "node scripts/run-e2e.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "description": "End-to-end tests for the Visual Transit Simulator",
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^26.6.6",
+    "@types/ws": "^8.18.2",
+    "mappa-mundi": "^0.0.5",
+    "typescript": "^7.0.2",
+    "ws": "^8.22.2"
+  },
+  "private": true
+}

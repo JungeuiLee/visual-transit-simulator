@@ -16,5 +16,5 @@
     "noEmit": true
   },
   "include": ["src", "tests", "*.ts"],
-  "exclude": ["src/client"]
+  "exclude": ["src/web", "tests/e2e"]
 }

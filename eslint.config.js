@@ -3,7 +3,17 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/", "node_modules/", "test-results/", "playwright-report/", "public/"] },
+  {
+    ignores: [
+      "dist/",
+      "node_modules/",
+      "test-results/",
+      "playwright-report/",
+      "public/",
+      // its own package, style and tsconfig (tests/e2e/README.md), as in PI3
+      "tests/e2e/",
+    ],
+  },
   js.configs.recommended,
   {
     files: ["**/*.ts"],
@@ -21,11 +31,10 @@ export default tseslint.config(
     },
   },
   {
-    // Browser code (src/client): classic scripts in p5's global mode, no imports or exports.
-    files: ["src/client/**/*.ts"],
+    // Browser code (src/web): ES modules bundled by esbuild (scripts/build-web.mjs), p5 in global mode.
+    files: ["src/web/**/*.ts"],
     languageOptions: {
       globals: globals.browser,
-      sourceType: "script",
     },
   },
   {
