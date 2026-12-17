@@ -1,0 +1,50 @@
+# Runs every check (npm run check): format, lint, typecheck, arch, unit tests and the e2e suite.
+# No Mapbox token is set, so the page has no map and e2e case 29 is skipped.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tests/e2e/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The e2e suite is its own package; npm run typecheck also type-checks it.
+      - name: Install the e2e package
+        run: npm ci --prefix tests/e2e
+
+      - name: Install Chromium and its system dependencies
+        working-directory: tests/e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: npm run check
+        run: npm run check
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-report
+          path: |
+            tests/e2e/playwright-report/
+            tests/e2e/test-results/
+          retention-days: 14

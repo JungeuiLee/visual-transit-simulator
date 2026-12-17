@@ -72,6 +72,29 @@ describe("VisualTransitSimulator normal run", () => {
       1, 1, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 3, 0, 3, 1, 0, 6, 3, 0,
     ]);
   });
+
+  it("S53 update() updates the active vehicles from last to first", () => {
+    // Java VisualTransitSimulator.update (VisualTransitSimulator.java:123):
+    // for (int i = activeVehicles.size() - 1; i >= 0; i--). Vehicles as in S13 after step 3.
+    captureConsole();
+    const sim = newSim();
+    sim.start([2, 3], 10);
+    sim.update();
+    sim.update();
+    sim.update();
+    expect(ids(sim)).toEqual([1000, 2000, 1001]);
+
+    const order: number[] = [];
+    for (const vehicle of sim.getActiveVehicles()) {
+      const update = vehicle.update.bind(vehicle);
+      vehicle.update = () => {
+        order.push(vehicle.getId());
+        update();
+      };
+    }
+    sim.update(); // 4
+    expect(order).toEqual([1001, 2000, 1000]);
+  });
 });
 
 describe("VisualTransitSimulator strange input", () => {

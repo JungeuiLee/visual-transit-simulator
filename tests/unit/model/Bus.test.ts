@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Bus } from "../../../src/model/Bus.js";
+import { Passenger } from "../../../src/model/Passenger.js";
 import { PassengerLoader } from "../../../src/model/PassengerLoader.js";
 import { PassengerUnloader } from "../../../src/model/PassengerUnloader.js";
 import { Vehicle } from "../../../src/model/Vehicle.js";
@@ -132,6 +133,22 @@ describe("Bus", () => {
     bus.update();
     expect(bus.getPassengers().map(nameOf)).toEqual(["Goldy", "President"]);
     expect(fixture.outboundStops[0].getPassengers().map(nameOf)).toEqual(["Coach"]);
+  });
+
+  it("M38 at a stop the bus unloads first, so a full bus frees the seat for a waiting passenger", () => {
+    // Java Bus.handleBusStop (Bus.java:134-143) unloads, then loads; PassengerLoader only loads
+    // while passengers.size() < maxPass. Capacity 1: the rider leaves at A1 and the waiter boards.
+    const fixture = makeLine();
+    const a1 = fixture.outboundStops[1];
+    const bus = makeBus(fixture, 1);
+    bus.loadPassenger(new Passenger(a1.getId(), "Rider"));
+    a1.addPassengers(new Passenger(fixture.outboundStops[2].getId(), "Waiter"));
+
+    bus.update(); // 1: arrives at A0
+    bus.update(); // 2
+    bus.update(); // 3: arrives at A1
+    expect(bus.getPassengers().map(nameOf)).toEqual(["Waiter"]);
+    expect(a1.getPassengers()).toEqual([]);
   });
 
   it("M35 report() after construction prints the Java lines", () => {
