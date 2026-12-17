@@ -208,3 +208,21 @@ because `Train.ts` contains added code with no Java version.
   bug _can_ change the app. It does not show how often a user would see the change.
 - **Same model family.** The bugs and the reviews both come from Claude models. A human reviewer
   or other models could give different results.
+
+## What we fixed after the experiment
+
+The results above are unchanged. They describe the code and tests as of commit `529c39f`.
+
+Bugs 5 and 6 were caught only by tests of the added features. Each now has a direct unit test.
+Both tests take their expected values from the Java code, not from the TypeScript code.
+
+| Test                                                       | Java behaviour it checks                                                                                                                                                            | With the bug applied (in `/tmp/vts-guardrails`)                         |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `tests/unit/model/Bus.test.ts` M38                         | `Bus.handleBusStop` unloads, then loads (`Bus.java:134-143`); `PassengerLoader` loads only below capacity. A full bus of capacity 1 frees the seat at A1 for the waiting passenger. | **fails**: bus passengers expected `["Waiter"]`, received `[]`          |
+| `tests/unit/simulation/VisualTransitSimulator.test.ts` S53 | `update()` loops `i = size - 1` down to `0` (`VisualTransitSimulator.java:123`). With vehicles `[1000, 2000, 1001]` (as in S13), step 4 updates them as `1001, 2000, 1000`.         | **fails**: expected `[1001, 2000, 1000]`, received `[1000, 2000, 1001]` |
+
+Each test passes on the clean code. With the bug applied it fails, and it passes again once the
+file is restored.
+
+A CI workflow (`.github/workflows/check.yml`) now runs `npm run check`, including the e2e suite,
+on every pull request and on every push to `main`.
