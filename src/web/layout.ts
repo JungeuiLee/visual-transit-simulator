@@ -103,3 +103,42 @@ export function cssColor(rgb: Rgb, alpha?: number): string {
   if (alpha === undefined) return `rgb(${String(r)}, ${String(g)}, ${String(b)})`;
   return `rgba(${String(r)}, ${String(g)}, ${String(b)}, ${String(Math.round((alpha / 255) * 1000) / 1000)})`;
 }
+
+/** How far the ink of a text reaches from its anchor point, in px (Canvas `measureText`). */
+export interface TextExtents {
+  readonly left: number;
+  readonly right: number;
+  readonly ascent: number;
+  readonly descent: number;
+}
+
+/** The box a label must stay inside: how far its ink may reach from the anchor on each axis. */
+export interface LabelBox {
+  readonly halfWidth: number;
+  readonly halfHeight: number;
+}
+
+/**
+ * The ink of the id of a vehicle, centred on its 45×30 body: at most ±14 px across and ±7 px up and
+ * down. Its 1 px outline adds 1 px on each side (±15 by ±8), so it stays well inside the body
+ * (±22.5 by ±15) with any font.
+ */
+export const VEHICLE_ID_BOX: LabelBox = { halfWidth: 14, halfHeight: 7 };
+/** The id of a stop, centred on a 25 px circle: at most ±11 px across and ±6 px up and down. */
+export const STOP_ID_BOX: LabelBox = { halfWidth: 11, halfHeight: 6 };
+/** The size the ids are drawn at when they fit. */
+export const ID_TEXT_SIZE = 14;
+
+/**
+ * The text size at which a label measured at `size` fits in `box`: `size` when it fits, otherwise
+ * smaller, in proportion (text extents grow linearly with the size). Never larger than `size`.
+ * Extents that are not finite or ≤ 0 on every side (nothing to measure) keep `size`.
+ */
+export function fitTextSize(size: number, extents: TextExtents, box: LabelBox): number {
+  const across = Math.max(extents.left, extents.right);
+  const upDown = Math.max(extents.ascent, extents.descent);
+  let scale = 1;
+  if (Number.isFinite(across) && across > 0) scale = Math.min(scale, box.halfWidth / across);
+  if (Number.isFinite(upDown) && upDown > 0) scale = Math.min(scale, box.halfHeight / upDown);
+  return size * scale;
+}

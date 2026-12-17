@@ -12,8 +12,13 @@ import {
   ROUTE_RGB,
   SIDEBAR_WIDTH,
   TRAIN_RGB,
+  ID_TEXT_SIZE,
+  STOP_ID_BOX,
+  VEHICLE_ID_BOX,
   cssColor,
+  fitTextSize,
   sidebarLayout,
+  type LabelBox,
   type SidebarLayout,
 } from "./layout.js";
 import {
@@ -360,7 +365,7 @@ function setup(): void {
   statusText.addClass("status");
   simulationHeading = createHeading("Simulation");
   timeStepsLabel = createFieldLabel("Time steps");
-  linesHeading = createHeading("Lines · steps between vehicles");
+  linesHeading = createHeading("Lines", "steps apart");
   runHeading = createHeading("Run");
   filtersHeading = createHeading("Filters");
 
@@ -510,9 +515,9 @@ function render(): void {
 
     push();
     fill(0);
-    // centred on both axes, so the id stays inside the circle
+    // centred on both axes, and small enough to stay inside the circle with any font
     textAlign(CENTER, CENTER);
-    textSize(14);
+    textSize(fittedIdSize(String(stop.id), STOP_ID_BOX));
     text(stop.id, pos.x, pos.y);
     pop();
   }
@@ -544,12 +549,35 @@ function render(): void {
   }
 }
 
-// The id of a vehicle: black, with a thin light outline so that it reads on a dark, see-through
-// body. The outline is drawn first, with no fill, so the only text filled is the black id.
-function drawVehicleId(id: number, x: number, y: number): void {
+// The size of an id centred at its anchor: ID_TEXT_SIZE, or smaller when the ink of the text in
+// the page's font would reach out of `box`. The font is the machine's system-ui font, so its width
+// is not known in advance: it is measured.
+function fittedIdSize(label: string, box: LabelBox): number {
   push();
   textAlign(CENTER, CENTER);
-  textSize(14);
+  textSize(ID_TEXT_SIZE);
+  const m = (drawingContext as CanvasRenderingContext2D).measureText(label);
+  pop();
+  return fitTextSize(
+    ID_TEXT_SIZE,
+    {
+      left: m.actualBoundingBoxLeft,
+      right: m.actualBoundingBoxRight,
+      ascent: m.actualBoundingBoxAscent,
+      descent: m.actualBoundingBoxDescent,
+    },
+    box,
+  );
+}
+
+// The id of a vehicle: black, with a thin light outline so that it reads on a dark, see-through
+// body. The outline is drawn first, with no fill, so the only text filled is the black id. The
+// size keeps the id and its outline well inside the body with any font (VEHICLE_ID_BOX).
+function drawVehicleId(id: number, x: number, y: number): void {
+  const size = fittedIdSize(String(id), VEHICLE_ID_BOX);
+  push();
+  textAlign(CENTER, CENTER);
+  textSize(size);
   noFill();
   stroke(...ID_OUTLINE_RGB, 200);
   strokeWeight(2);
@@ -558,7 +586,7 @@ function drawVehicleId(id: number, x: number, y: number): void {
   pop();
   push();
   textAlign(CENTER, CENTER);
-  textSize(14);
+  textSize(size);
   noStroke();
   fill(0);
   text(id, x, y);
@@ -567,10 +595,20 @@ function drawVehicleId(id: number, x: number, y: number): void {
 
 // ---------------------------------------------------------------------------- the sidebar (DOM)
 
-/** A group heading of the sidebar (Simulation, Lines, Run, Filters). */
-function createHeading(title: string): p5.Element {
-  const heading = createDiv(title);
+/** A group heading of the sidebar (Simulation, Lines, Run, Filters), with an optional note on the right. */
+function createHeading(title: string, note?: string): p5.Element {
+  const heading = createDiv("");
   heading.addClass("group-heading");
+  const titleSpan = document.createElement("span");
+  titleSpan.className = "heading-title";
+  titleSpan.textContent = title;
+  (heading.elt as HTMLElement).append(titleSpan);
+  if (note !== undefined) {
+    const noteSpan = document.createElement("span");
+    noteSpan.className = "heading-note";
+    noteSpan.textContent = note;
+    (heading.elt as HTMLElement).append(noteSpan);
+  }
   return heading;
 }
 
@@ -629,7 +667,7 @@ function updateSidebar(): void {
   setText(valueOf(timeStepsLabel), String(numTimeStepsSlider.value()));
   lineLabels.forEach((label, i) => {
     const slider = lineTimeOffsetsSliders[i];
-    if (slider) setText(valueOf(label), `${String(slider.value())} steps`);
+    if (slider) setText(valueOf(label), String(slider.value()));
   });
 
   const status = runStatus({

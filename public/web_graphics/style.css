@@ -95,7 +95,13 @@ canvas {
 }
 
 .group-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
   width: 218px;
+  /* always one line, whatever the font: a longer heading is cut with an ellipsis, never wrapped */
+  white-space: nowrap;
+  overflow: hidden;
   padding-top: 10px;
   border-top: 1px solid var(--border);
   font-size: 11px;
@@ -103,6 +109,17 @@ canvas {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+.group-heading .heading-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.group-heading .heading-note {
+  flex: none;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
 
 .field-label {
@@ -119,6 +136,7 @@ canvas {
   text-overflow: ellipsis;
 }
 .field-label .value {
+  flex: none;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }

@@ -151,3 +151,24 @@ helpers in `lib/gui.ts`.
    and changes `IMAGE_Y` and the fixed y values of many tests)?
 2. Accent colour: blue `#4c9aff` OK?
 3. Legend in the strip under the map (fills the empty area) or at the bottom of the sidebar?
+
+## 7. Fix after CI: the page font depends on the machine
+
+CI (GitHub `ubuntu-latest`) failed cases 32, 61, 62, 64, 71, 72 and 97; `npm run check` passed in
+the sandbox. Cause: the page draws its text in `system-ui`, which Chromium on Linux takes from
+fontconfig's default font: WenQuanYi Zen Hei in the sandbox, DejaVu Sans on the runner. (The old
+page drew the ids in plain `sans-serif`, which Chromium maps to its own default, the same on both.)
+Reproduced by installing `fonts-dejavu-core` in the sandbox: the same 7 failures, same pixel.
+
+- **Vehicle ids.** "1000" at 14 px is 35.6 px wide in DejaVu (33.6 in WenQuanYi). With the 1 px
+  outline it reached the body sample at (−17, −6) of bus 1000: pixel (348, 363). Now every id is
+  measured (`measureText`, ink extents) and drawn smaller when it would leave its box
+  (`fitTextSize`, `VEHICLE_ID_BOX` ±14 × ±7 of ink, outline included ±15 × ±8; stop ids
+  `STOP_ID_BOX` ±11 × ±6). The anchor and the fill do not change.
+- **Lines heading.** "LINES · STEPS BETWEEN VEHICLES" wrapped to two lines in DejaVu (37 px high,
+  over the first line label). Now "Lines" with a short note "steps apart" on the right; the line
+  rows show the number only. Headings are `white-space: nowrap` and cut with an ellipsis if a font
+  is ever too wide. With "N steps" in the row, the longest name ("Campus Connector (bus)")
+  was cut at value 10 in DejaVu.
+- Checked with both fonts, sliders at their defaults and at their maximum: no sidebar or legend text
+  is cut or wraps, nothing overlaps.

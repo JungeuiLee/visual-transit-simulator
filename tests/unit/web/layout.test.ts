@@ -10,7 +10,10 @@ import {
   MAP_X,
   MAP_Y,
   SIDEBAR_WIDTH,
+  STOP_ID_BOX,
+  VEHICLE_ID_BOX,
   cssColor,
+  fitTextSize,
   sidebarLayout,
 } from "../../../src/web/layout.js";
 
@@ -142,5 +145,56 @@ describe("cssColor", () => {
     expect(cssColor([122, 0, 25], 255)).toBe("rgba(122, 0, 25, 1)");
     expect(cssColor([122, 0, 25], 50)).toBe("rgba(122, 0, 25, 0.196)");
     expect(cssColor([122, 0, 25], 0)).toBe("rgba(122, 0, 25, 0)");
+  });
+});
+
+describe("fitTextSize", () => {
+  const box = { halfWidth: 14, halfHeight: 7 };
+
+  it("a text that fits keeps its size", () => {
+    expect(fitTextSize(14, { left: 14, right: 14, ascent: 7, descent: 7 }, box)).toBe(14);
+    expect(fitTextSize(14, { left: 10, right: 10, ascent: 5, descent: 4 }, box)).toBe(14);
+  });
+
+  it("too wide: smaller in proportion, so the ink reaches exactly the edge of the box", () => {
+    // "1000" at 14 px in DejaVu Sans: 35.6 px wide, ±17.8 around its centre
+    const size = fitTextSize(14, { left: 17.8, right: 17.8, ascent: 5, descent: 5 }, box);
+    expect(size).toBeCloseTo((14 * 14) / 17.8, 10);
+    expect((17.8 * size) / 14).toBeCloseTo(14, 10);
+  });
+
+  it("too tall: smaller in proportion", () => {
+    expect(fitTextSize(14, { left: 5, right: 5, ascent: 10, descent: 3 }, box)).toBeCloseTo(
+      9.8,
+      10,
+    );
+  });
+
+  it("the side that reaches farthest decides, on each axis", () => {
+    // left 16 is past 14; right 4 is not
+    expect(fitTextSize(14, { left: 16, right: 4, ascent: 1, descent: 1 }, box)).toBeCloseTo(
+      12.25,
+      10,
+    );
+    // too wide and too tall: the smaller of the two sizes
+    expect(fitTextSize(14, { left: 28, right: 28, ascent: 8, descent: 8 }, box)).toBeCloseTo(7, 10);
+  });
+
+  it("never larger than the given size", () => {
+    expect(fitTextSize(14, { left: 1, right: 1, ascent: 1, descent: 1 }, box)).toBe(14);
+  });
+
+  it("nothing to measure (0, negative or not finite): the given size", () => {
+    expect(fitTextSize(14, { left: 0, right: 0, ascent: 0, descent: 0 }, box)).toBe(14);
+    expect(fitTextSize(14, { left: NaN, right: -1, ascent: Infinity, descent: NaN }, box)).toBe(14);
+  });
+
+  it("the id boxes stay inside their shapes with the 1 px outline", () => {
+    // a vehicle body is 45×30; the e2e body samples nearest to the id are at (±17, ±6)
+    expect(VEHICLE_ID_BOX.halfWidth + 1).toBeLessThan(17);
+    expect(VEHICLE_ID_BOX.halfHeight + 1).toBeLessThan(11);
+    // a stop circle is 25 px across; its fill is sampled at (0, ±9)
+    expect(STOP_ID_BOX.halfWidth).toBeLessThan(12.5);
+    expect(STOP_ID_BOX.halfHeight).toBeLessThan(9);
   });
 });
