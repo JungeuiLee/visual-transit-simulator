@@ -15,9 +15,9 @@
 // Each phase starts a fresh server in the right mode, runs its Playwright
 // projects, then stops the server:
 //   deterministic -> project "deterministic"   (cases 1–5, 43–49, 51–57, 61–67)
-//   random        -> projects "random", "gui"  (cases 6–21, 24–36, 50, 58–60, 70–74, 80–86)
+//   random        -> projects "random", "gui"  (cases 6–21, 24–36, 50, 58–60, 70–74, 80–86, 90–96)
 //   testconfig    -> project "testconfig"      (cases 22–23)
-//   config-<name> -> project "config-<name>"   (cases 37–42, deterministic, fixtures/configs/<name>.txt)
+//   config-<name> -> project "config-<name>"   (cases 37–42 and 97, deterministic, fixtures/configs/<name>.txt)
 
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';

@@ -1,6 +1,6 @@
 # VTS end-to-end tests
 
-These are 79 end-to-end cases (numbered 1–67, 70–74 and 80–86, see Layout below). They only use the
+These are 87 end-to-end cases (numbered 1–67, 70–74, 80–86 and 90–97, see Layout below). They only use the
 public interface of the simulator: HTTP for the page and the WebSocket at
 `/project/simulator` (subprotocol `web_server`). Nothing in them depends on the source
 code in `src/`.
@@ -31,9 +31,9 @@ Each mode needs its own server, started fresh for the run:
 | server mode                                                                                       | project(s)      | cases                    | port      |
 | ------------------------------------------------------------------------------------------------- | --------------- | ------------------------ | --------- |
 | deterministic passengers                                                                          | `deterministic` | 1–5, 43–49, 51–57, 61–67 | 7778      |
-| normal (random passengers)                                                                        | `random`, `gui` | 6–21, 24–36, 50, 58–60, 70–74, 80–86 | 7777 |
+| normal (random passengers)                                                                        | `random`, `gui` | 6–21, 24–36, 50, 58–60, 70–74, 80–86, 90–96 | 7777 |
 | `fixtures/test-config.txt` as the config                                                          | `testconfig`    | 22–23                    | 7779      |
-| deterministic, `fixtures/configs/<name>.txt` (one server per file, `fixtures/configs/index.json`) | `config-<name>` | 37–42                    | 7780–7785 |
+| deterministic, `fixtures/configs/<name>.txt` (one server per file, `fixtures/configs/index.json`) | `config-<name>` | 37–42, 97                | 7780–7785 |
 
 `npx playwright test` (what `npm test` here and the root `npm run test:e2e` run) uses
 Playwright's `webServer` (`playwright.config.ts`): from the repository root (`../..`) it runs
@@ -109,7 +109,7 @@ lib/ws-client.ts        WebSocket client
 lib/config.ts           stops/routes/lines expected from config.txt and the test config
 lib/steps.ts            per-step snapshots: update, then read the vehicles and routes
 lib/gui.ts              page helpers: map projection, canvas pixels, drawn text, sent/received frames,
-                        and the stop colour rule (`stopRgb`, `sampledStops`, `hoverTarget`)
+                        the stop colour rule (`stopRgb`, `sampledStops`, `hoverTarget`) and the route colour
 tests/deterministic.spec.ts   1–5
 tests/line-issue.spec.ts 43–49
 tests/occupancy.spec.ts 61–64 (opens the page, like the GUI cases)
@@ -122,6 +122,8 @@ tests/simulation.spec.ts 24–27
 tests/gui.spec.ts       28–36, 50, 58–60
 tests/vehicle-filter.spec.ts 70–74 (opens the page, project gui)
 tests/stats-panel.spec.ts 80–86 (opens the page, project gui)
+tests/page-design.spec.ts 90–96 (opens the page, project gui: layout, status, legend, scrolling)
 tests/configs.spec.ts   37–42 (one project per config file, `grep` picks its case)
+tests/config-page.spec.ts 97 (the page with three-lines.txt; `pageCase` in index.json, project config-three-lines)
 fixtures/               test-config.txt, configs/*.txt + index.json
 ```

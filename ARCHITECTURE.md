@@ -51,9 +51,10 @@ through an import.
     message to the matching command from `WebServerSessionState.ts`. It implements `JsonSession`
     and sends replies through the small `Session` interface, so it does not depend on `ws` either.
 - **`src/web/`**: the page. `sketch.ts` is the p5.js global-mode sketch; the pure
-  modules `occupancy.ts` (stop colours, vehicle transparency), `simStats.ts` (stats panel) and
-  `vehicleFilter.ts` (bus/train checkboxes) use neither the browser nor p5, so unit tests import
-  them. It has its own `tsconfig.json` (DOM and `@types/p5` global types, no Node types).
+  modules `occupancy.ts` (stop colours, vehicle transparency), `simStats.ts` (stats panel),
+  `vehicleFilter.ts` (bus/train checkboxes), `layout.ts` (places of the sidebar and the legend, page
+  colours) and `status.ts` (the "Step N / M" status line) use neither the browser nor p5, so unit
+  tests import them. The look of the page is in `public/web_graphics/style.css`. It has its own `tsconfig.json` (DOM and `@types/p5` global types, no Node types).
   `npm run build:web` (`scripts/build-web.mjs`) bundles it with esbuild into
   `public/web_graphics/sketch.js`, which is generated and not committed; the Mapbox token is read
   from `MAPBOX_TOKEN` in `.env` and inlined as the constant `MAPBOX_TOKEN`. `mappa.d.ts` declares
@@ -166,6 +167,8 @@ replaced it.
 | _(occupancy: stop colours, vehicle transparency)_ | `src/web/occupancy.ts`                                                                                |
 | _(stats panel)_                                   | `src/web/simStats.ts`                                                                                 |
 | _(vehicle filter: bus/train checkboxes)_          | `src/web/vehicleFilter.ts`                                                                            |
+| _(page layout: sidebar, legend, colours)_         | `src/web/layout.ts`, `public/web_graphics/style.css`                                                  |
+| _(status line: state and step)_                   | `src/web/status.ts`                                                                                   |
 | _(Mappa, loaded from unpkg)_                      | `src/web/mappa.d.ts`                                                                                  |
 | _(the build of the page)_                         | `scripts/build-web.mjs` (esbuild, `MAPBOX_TOKEN` from `.env`; template `.env.example`)                |
 | `webapp/web_graphics/project.html`                | `public/web_graphics/project.html` (written for the port: same resources, in the same order)          |

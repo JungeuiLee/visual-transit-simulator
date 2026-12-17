@@ -5,7 +5,7 @@
 
 import { expect, test } from '@playwright/test';
 import { DEFAULT_CONFIG } from '../lib/config';
-import { IMAGE_X, IMAGE_Y, MAP, MAP_BG, VtsPage, blend, expectBody, isDark, near, stopRgb, toCanvas } from '../lib/gui';
+import { IMAGE_X, IMAGE_Y, MAP, MAP_BG, ROUTE_RGB, VtsPage, blend, expectBody, isRoute, near, stopRgb, toCanvas } from '../lib/gui';
 import { baseUrl, type VehicleMsg } from '../lib/ws-client';
 
 const px = (v: { position: { latitude: number; longitude: number } }) => toCanvas(v.position.latitude, v.position.longitude);
@@ -30,9 +30,9 @@ test('case 28: page layout, sliders, buttons and line dropdown', async ({ page }
   const sliders = gui.sliders();
   await expect(sliders).toHaveCount(3);
   const expectedSliders = [
-    { top: '65px', min: '1', max: '100', value: '50' },
-    { top: '170px', min: '1', max: '10', value: '5' },
-    { top: '270px', min: '1', max: '10', value: '5' },
+    { top: '130px', min: '1', max: '100', value: '50' },
+    { top: '216px', min: '1', max: '10', value: '5' },
+    { top: '272px', min: '1', max: '10', value: '5' },
   ];
   for (let i = 0; i < 3; i++) {
     const info = await sliders.nth(i).evaluate((el: HTMLInputElement) => ({
@@ -42,18 +42,18 @@ test('case 28: page layout, sliders, buttons and line dropdown', async ({ page }
       max: el.max,
       value: el.value,
     }));
-    expect(info, `slider ${i + 1}`).toEqual({ ...expectedSliders[i], width: '200px' });
+    expect(info, `slider ${i + 1}`).toEqual({ ...expectedSliders[i], width: '218px' });
   }
 
   const controls = [
-    { name: 'Start', loc: gui.startButton(), top: '550px' },
-    { name: 'Pause', loc: gui.pauseButton(), top: '580px' },
-    { name: 'dropdown', loc: gui.dropdown(), top: '610px' },
+    { name: 'Start', loc: gui.startButton(), top: '338px' },
+    { name: 'Pause', loc: gui.pauseButton(), top: '382px' },
+    { name: 'dropdown', loc: gui.dropdown(), top: '446px' },
   ];
   for (const c of controls) {
     await expect(c.loc, c.name).toHaveCount(1);
     const style = await c.loc.evaluate((el) => ({ top: getComputedStyle(el).top, width: getComputedStyle(el).width }));
-    expect(style, c.name).toEqual({ top: c.top, width: '200px' });
+    expect(style, c.name).toEqual({ top: c.top, width: '218px' });
   }
   await expect(gui.pauseButton()).toHaveText('Pause');
 
@@ -246,7 +246,7 @@ test('case 33: stops are circles colored by crowding, 25 px across, with their i
   }
 });
 
-test('case 34: neighbouring stops are joined by a black 4 px line', async ({ page }) => {
+test('case 34: neighbouring stops are joined by a light grey 4 px line', async ({ page }) => {
   const gui = await VtsPage.open(page);
   await gui.startAndPauseOnFirstVehicles();
   const vs = gui.latestVehicles();
@@ -277,11 +277,12 @@ test('case 34: neighbouring stops are joined by a black 4 px line', async ({ pag
     const ny = (b.x - a.x) / len;
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const where = `segment (${a.x.toFixed(0)},${a.y.toFixed(0)})→(${b.x.toFixed(0)},${b.y.toFixed(0)})`;
-    expect(isDark(await gui.pixel(mid.x, mid.y)), `${where}: midpoint should be black`).toBe(true);
-    let dark = 0;
-    for (let k = -8; k <= 8; k++) if (isDark(await gui.pixel(mid.x + nx * k, mid.y + ny * k))) dark++;
-    expect(dark, `${where}: line thickness in px`).toBeGreaterThanOrEqual(3);
-    expect(dark, `${where}: line thickness in px`).toBeLessThanOrEqual(6);
+    const midPixel = await gui.pixel(mid.x, mid.y);
+    expect(near(midPixel, ROUTE_RGB), `${where}: midpoint is ${midPixel}, expected the route colour ${ROUTE_RGB}`).toBe(true);
+    let onLine = 0;
+    for (let k = -8; k <= 8; k++) if (isRoute(await gui.pixel(mid.x + nx * k, mid.y + ny * k))) onLine++;
+    expect(onLine, `${where}: line thickness in px`).toBeGreaterThanOrEqual(3);
+    expect(onLine, `${where}: line thickness in px`).toBeLessThanOrEqual(6);
     for (const k of [-8, 8]) {
       const p = await gui.pixel(mid.x + nx * k, mid.y + ny * k);
       expect(near(p, MAP_BG, 10), `${where}: background next to the line is ${p}`).toBe(true);
