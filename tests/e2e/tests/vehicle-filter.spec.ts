@@ -60,8 +60,8 @@ test('case 70: two checkboxes below the dropdown, both checked', async ({ page }
   const gui = await VtsPage.open(page);
 
   const boxes = [
-    { label: 'Show buses', loc: gui.showBusesBox(), top: '640px' },
-    { label: 'Show trains', loc: gui.showTrainsBox(), top: '665px' },
+    { label: 'Show buses', loc: gui.showBusesBox(), top: '524px' },
+    { label: 'Show trains', loc: gui.showTrainsBox(), top: '550px' },
   ];
   for (const b of boxes) {
     await expect(b.loc, b.label).toHaveCount(1);
@@ -75,14 +75,14 @@ test('case 70: two checkboxes below the dropdown, both checked', async ({ page }
       top: getComputedStyle(el).top,
       width: getComputedStyle(el).width,
     }));
-    expect(style, b.label).toEqual({ tag: 'DIV', text: b.label, left: '10px', top: b.top, width: '200px' });
+    expect(style, b.label).toEqual({ tag: 'DIV', text: b.label, left: '16px', top: b.top, width: '218px' });
   }
 
   // the other controls keep their places (case 28)
   const controls = [
-    { name: 'Start', loc: gui.startButton(), top: '550px' },
-    { name: 'Pause', loc: gui.pauseButton(), top: '580px' },
-    { name: 'dropdown', loc: gui.dropdown(), top: '610px' },
+    { name: 'Start', loc: gui.startButton(), top: '338px' },
+    { name: 'Pause', loc: gui.pauseButton(), top: '382px' },
+    { name: 'dropdown', loc: gui.dropdown(), top: '446px' },
   ];
   for (const c of controls) {
     const top = await c.loc.evaluate((el) => getComputedStyle(el).top);

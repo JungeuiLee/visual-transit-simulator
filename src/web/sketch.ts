@@ -1,8 +1,32 @@
 // The visualization module: the p5 page, in global mode. It draws the map, the routes and the
 // vehicles, and talks to the simulator module over the WebSocket at /project/simulator.
 import type p5 from "p5";
-import { stopColor, vehicleAlpha } from "./occupancy.js";
+import {
+  BUS_RGB,
+  CONTROL_LEFT,
+  CONTROL_WIDTH,
+  ID_OUTLINE_RGB,
+  LEGEND,
+  MAP_X,
+  MAP_Y,
+  ROUTE_RGB,
+  SIDEBAR_WIDTH,
+  TRAIN_RGB,
+  cssColor,
+  sidebarLayout,
+  type SidebarLayout,
+} from "./layout.js";
+import {
+  MAX_ALPHA,
+  MIN_ALPHA,
+  STOP_GREEN,
+  STOP_RED,
+  STOP_YELLOW,
+  stopColor,
+  vehicleAlpha,
+} from "./occupancy.js";
 import { simulationTotals, statsPanelLines } from "./simStats.js";
+import { runStatus } from "./status.js";
 import { SHOW_ALL, isVehicleShown, type VehicleFilter, type VehicleKind } from "./vehicleFilter.js";
 
 /** The replies the page reads, as the server's commands build them. */
@@ -54,8 +78,8 @@ let myMap: MappaStaticMap; // Map from mappa
 let imageWidth: number;
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- set and never read
 let imageHeight: number;
-const imageX = 250; // Top left position, in pixels, of image
-const imageY = 1; // Top left position, in pixels, of image
+const imageX = MAP_X; // Top left position, in pixels, of image
+const imageY = MAP_Y; // Top left position, in pixels, of image
 
 const updateTime = 1000; // miliseconds
 let totalUpdates = 0; // How many times have we called update on the sim
@@ -82,16 +106,20 @@ let started = false;
 let pauseButton: p5.Element;
 let paused = false;
 
-const simInfoYRectPos = 1; // Magic numbers for GUI elements
-const simInfoYPos = 15;
-const numTimeStepsTextYPos = 50;
-const numTimeStepsSliderYPos = 65;
-const lineTimeOffsetsYInitTextPos = 120;
-const lineTimeOffsetsYInitPos = 140;
-const vehiclesTimeOffsetsYOffset = 100;
-const runRectYPos = 500;
-const runYPos = 515;
-const startYPos = 550;
+// The sidebar (docs/rpi/04-page-design/plan.md): DOM text, placed from layout.ts. The canvas draws
+// only the map and what is on it, so the sidebar adds no text to the canvas.
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const ISSUE_DURATION = 10; // time units a line issue lasts (Issue.DURATION in src/model/Issue.ts)
+let sidebar: p5.Element; // the background of the sidebar
+let titleText: p5.Element;
+let statusText: p5.Element;
+let simulationHeading: p5.Element;
+let timeStepsLabel: p5.Element;
+let linesHeading: p5.Element;
+const lineLabels: p5.Element[] = [];
+let runHeading: p5.Element;
+let dropDownLabel: p5.Element;
+let filtersHeading: p5.Element;
 
 let observedVehicleText = ""; // text of the observed vehicle, as the server sent it; "" = none
 const observedInfoX = imageX + 10; // panel of the text: top left corner of the map
@@ -105,6 +133,11 @@ const statsInfoMinX = observedInfoX + observedInfoWidth + 10; // clear of the ob
 const statsInfoY = imageY + 10;
 const statsInfoMinWidth = 220;
 const statsInfoLineHeight = 15;
+
+// the panels on the map (observed vehicle, stats, hover boxes): rounded, with a thin outline in the
+// border colour of the page (--border in style.css)
+const PANEL_RADIUS = 6;
+const PANEL_BORDER_RGB = [43, 48, 56] as const;
 
 let lineDropDown: SelectElement;
 
@@ -225,6 +258,7 @@ function onInitLines(data: InitLinesMessage): void {
     lines.push(new Line(id, name, type));
   }
   initLineSliders();
+  applyLayout(sidebarLayout(numLines));
 }
 
 function onUpdateVehicles(data: UpdateVehiclesMessage): void {
@@ -312,39 +346,62 @@ function setup(): void {
   canvas = createCanvas(windowWidth, windowHeight);
 
   textSize(12);
+  textFont(FONT);
+
+  // the sidebar: created after the canvas, so it lies over the canvas's left 250 px (where the
+  // canvas draws nothing) and under the controls created after it
+  sidebar = createDiv("");
+  sidebar.addClass("sidebar");
+  titleText = createDiv('VTS <span class="accent">·</span> Campus Transit');
+  titleText.addClass("app-title");
+  statusText = createDiv(
+    '<span class="status-dot"></span><span class="status-state"></span><span class="status-step"></span>',
+  );
+  statusText.addClass("status");
+  simulationHeading = createHeading("Simulation");
+  timeStepsLabel = createFieldLabel("Time steps");
+  linesHeading = createHeading("Lines · steps between vehicles");
+  runHeading = createHeading("Run");
+  filtersHeading = createHeading("Filters");
 
   numTimeStepsSlider = createSlider(1, 100, 50, 1);
-  numTimeStepsSlider.position(10, numTimeStepsSliderYPos);
-  numTimeStepsSlider.style("width", "200px");
+  numTimeStepsSlider.style("width", `${String(CONTROL_WIDTH)}px`);
 
   startButton = createButton("Start");
-  startButton.position(10, startYPos);
-  startButton.style("width", "200px");
-  startButton.style("height", "20px");
+  startButton.addClass("btn");
+  startButton.addClass("btn-primary");
+  startButton.style("width", `${String(CONTROL_WIDTH)}px`);
   startButton.mousePressed(start);
 
   pauseButton = createButton("Pause");
-  pauseButton.position(10, startYPos + 30);
-  pauseButton.style("width", "200px");
-  pauseButton.style("height", "20px");
+  pauseButton.addClass("btn");
+  pauseButton.style("width", `${String(CONTROL_WIDTH)}px`);
   pauseButton.mousePressed(pause);
 
+  // the label says what the dropdown does: a line chosen here stops for ISSUE_DURATION time units
+  dropDownLabel = createElement("label", `Stop a line for ${String(ISSUE_DURATION)} time units`);
+  dropDownLabel.addClass("field-label");
+  dropDownLabel.attribute("for", "line-issue");
   lineDropDown = createSelect() as SelectElement;
-  lineDropDown.position(10, startYPos + 60);
-  lineDropDown.style("width", "200px");
-  lineDropDown.style("height", "20px");
+  lineDropDown.id("line-issue");
+  lineDropDown.style("width", `${String(CONTROL_WIDTH)}px`);
   lineDropDown.changed(dropDownSelect);
   lineDropDown.option("");
 
   showBusesBox = createCheckbox("Show buses", true) as CheckboxElement;
-  showBusesBox.position(10, startYPos + 90);
-  showBusesBox.style("width", "200px");
+  showBusesBox.addClass("checkbox");
+  showBusesBox.style("width", `${String(CONTROL_WIDTH)}px`);
   showBusesBox.changed(filterChanged);
 
   showTrainsBox = createCheckbox("Show trains", true) as CheckboxElement;
-  showTrainsBox.position(10, startYPos + 115);
-  showTrainsBox.style("width", "200px");
+  showTrainsBox.addClass("checkbox");
+  showTrainsBox.style("width", `${String(CONTROL_WIDTH)}px`);
   showTrainsBox.changed(filterChanged);
+
+  createLegend();
+  // the line sliders come with initLines; until then the layout has room for two lines
+  applyLayout(sidebarLayout(NaN));
+  updateSidebar();
 
   // Image/map information
   const options: MappaStaticOptions = {
@@ -386,7 +443,7 @@ function draw(): void {
     update();
   }
   render();
-  drawGui();
+  updateSidebar();
   drawObservedInfo();
   drawStatsPanel(); // over the map and the observed-vehicle panel, under the hover boxes
   drawInfo();
@@ -415,7 +472,7 @@ function render(): void {
   image(mapImg, imageX, imageY);
 
   push();
-  stroke(0);
+  stroke(...ROUTE_RGB); // light grey: a black line is lost on the dark map
   // draw routes
   for (const route of routes) {
     for (let j = 0; j < route.stopIndices.length - 1; j++) {
@@ -453,7 +510,8 @@ function render(): void {
 
     push();
     fill(0);
-    textAlign(CENTER);
+    // centred on both axes, so the id stays inside the circle
+    textAlign(CENTER, CENTER);
     textSize(14);
     text(stop.id, pos.x, pos.y);
     pop();
@@ -470,79 +528,158 @@ function render(): void {
 
     if (vehicle instanceof Bus) {
       push();
-      fill(122, 0, 25, vehicleAlpha(vehicle.numPassengers, vehicle.capacity));
+      fill(...BUS_RGB, vehicleAlpha(vehicle.numPassengers, vehicle.capacity));
       rectMode(CENTER);
       rect(pos.x, pos.y, 45, 30, 20);
-
-      textAlign(CENTER, CENTER);
-      fill(0);
-      textSize(14);
-      text(vehicle.id, pos.x, pos.y);
+      drawVehicleId(vehicle.id, pos.x, pos.y);
       pop();
     } else {
       push();
-      fill(255, 204, 51, vehicleAlpha(vehicle.numPassengers, vehicle.capacity));
+      fill(...TRAIN_RGB, vehicleAlpha(vehicle.numPassengers, vehicle.capacity));
       rectMode(CENTER);
       rect(pos.x, pos.y, 45, 30, 20);
-
-      textAlign(CENTER, CENTER);
-      fill(0);
-      textSize(14);
-      text(vehicle.id, pos.x, pos.y);
+      drawVehicleId(vehicle.id, pos.x, pos.y);
       pop();
     }
   }
 }
 
-function drawGui(): void {
-  // GUI rect
-  fill(255, 255, 255, 50);
-  rect(1, simInfoYRectPos, 205, 27);
-  rect(1, runRectYPos, 205, 27);
-
-  fill(0);
-
+// The id of a vehicle: black, with a thin light outline so that it reads on a dark, see-through
+// body. The outline is drawn first, with no fill, so the only text filled is the black id.
+function drawVehicleId(id: number, x: number, y: number): void {
   push();
-  textSize(16);
   textAlign(CENTER, CENTER);
-  text("Sim Info", 102, simInfoYPos);
-  text("Run", 102, runYPos);
+  textSize(14);
+  noFill();
+  stroke(...ID_OUTLINE_RGB, 200);
+  strokeWeight(2);
+  strokeJoin(ROUND);
+  text(id, x, y);
   pop();
+  push();
+  textAlign(CENTER, CENTER);
+  textSize(14);
+  noStroke();
+  fill(0);
+  text(id, x, y);
+  pop();
+}
 
-  textAlign(LEFT, CENTER);
-  text(
-    `Number of time steps to run:  ${String(numTimeStepsSlider.value())}`,
-    10,
-    numTimeStepsTextYPos,
-    200,
-  );
-  if (lineTimeOffsetsSliders.length == numLines) {
-    for (let i = 0; i < numLines; i++) {
-      const slider = lineTimeOffsetsSliders[i];
-      const line = lines[i];
-      if (slider && line) {
-        if (line.type == "BUS_LINE") {
-          const sliderText = `Time steps between busses for line ${line.name}: ${String(slider.value())}`;
-          text(
-            sliderText,
-            10,
-            lineTimeOffsetsYInitTextPos + vehiclesTimeOffsetsYOffset * i,
-            200,
-            30,
-          );
-        } else if (line.type == "TRAIN_LINE") {
-          const sliderText = `Time steps between trains for line ${line.name}: ${String(slider.value())}`;
-          text(
-            sliderText,
-            10,
-            lineTimeOffsetsYInitTextPos + vehiclesTimeOffsetsYOffset * i,
-            200,
-            30,
-          );
-        }
-      }
-    }
+// ---------------------------------------------------------------------------- the sidebar (DOM)
+
+/** A group heading of the sidebar (Simulation, Lines, Run, Filters). */
+function createHeading(title: string): p5.Element {
+  const heading = createDiv(title);
+  heading.addClass("group-heading");
+  return heading;
+}
+
+/** A label of the sidebar: a name on the left, a value on the right. */
+function createFieldLabel(name: string): p5.Element {
+  const label = createDiv("");
+  label.addClass("field-label");
+  const nameSpan = document.createElement("span");
+  nameSpan.className = "name";
+  nameSpan.textContent = name;
+  const valueSpan = document.createElement("span");
+  valueSpan.className = "value";
+  (label.elt as HTMLElement).append(nameSpan, valueSpan);
+  return label;
+}
+
+/** Sets the text of an element only when it changed, so the page does not touch the DOM each frame. */
+function setText(element: Element | null, value: string): void {
+  if (element && element.textContent !== value) element.textContent = value;
+}
+
+function valueOf(label: p5.Element): Element | null {
+  return (label.elt as HTMLElement).querySelector(".value");
+}
+
+/** Puts every part of the sidebar at its place. */
+function applyLayout(layout: SidebarLayout): void {
+  sidebar.style("height", `${String(layout.bottom)}px`);
+  sidebar.style("width", `${String(SIDEBAR_WIDTH)}px`);
+  titleText.position(CONTROL_LEFT, layout.title);
+  statusText.position(CONTROL_LEFT, layout.status);
+  simulationHeading.position(CONTROL_LEFT, layout.simulationHeading);
+  timeStepsLabel.position(CONTROL_LEFT, layout.timeStepsLabel);
+  numTimeStepsSlider.position(CONTROL_LEFT, layout.timeStepsSlider);
+  linesHeading.position(CONTROL_LEFT, layout.linesHeading);
+  lineLabels.forEach((label, i) => {
+    const top = layout.lineLabels[i];
+    if (top !== undefined) label.position(CONTROL_LEFT, top);
+  });
+  lineTimeOffsetsSliders.forEach((slider, i) => {
+    const top = layout.lineSliders[i];
+    if (top !== undefined) slider.position(CONTROL_LEFT, top);
+  });
+  runHeading.position(CONTROL_LEFT, layout.runHeading);
+  startButton.position(CONTROL_LEFT, layout.start);
+  pauseButton.position(CONTROL_LEFT, layout.pause);
+  dropDownLabel.position(CONTROL_LEFT, layout.dropdownLabel);
+  lineDropDown.position(CONTROL_LEFT, layout.dropdown);
+  filtersHeading.position(CONTROL_LEFT, layout.filtersHeading);
+  showBusesBox.position(CONTROL_LEFT, layout.showBuses);
+  showTrainsBox.position(CONTROL_LEFT, layout.showTrains);
+}
+
+/** The texts and states of the sidebar that change: slider values, the status, the buttons. */
+function updateSidebar(): void {
+  setText(valueOf(timeStepsLabel), String(numTimeStepsSlider.value()));
+  lineLabels.forEach((label, i) => {
+    const slider = lineTimeOffsetsSliders[i];
+    if (slider) setText(valueOf(label), `${String(slider.value())} steps`);
+  });
+
+  const status = runStatus({
+    started,
+    paused,
+    totalUpdates,
+    numTimeSteps: started ? numTimeSteps : undefined,
+    sliderTimeSteps: Number(numTimeStepsSlider.value()),
+  });
+  const statusElement = statusText.elt as HTMLElement;
+  if (statusElement.dataset.state !== status.state) statusElement.dataset.state = status.state;
+  setText(statusElement.querySelector(".status-state"), status.label);
+  setText(statusElement.querySelector(".status-step"), status.step);
+
+  const startElement = startButton.elt as HTMLElement;
+  startElement.classList.toggle("is-started", started);
+  const pauseElement = pauseButton.elt as HTMLElement;
+  pauseElement.classList.toggle("is-idle", !started);
+  pauseElement.classList.toggle("is-paused", paused);
+  const pressed = paused ? "true" : "false";
+  if (pauseElement.getAttribute("aria-pressed") !== pressed) {
+    pauseElement.setAttribute("aria-pressed", pressed);
   }
+}
+
+/** The legend under the map: stop colours, vehicle colours, and how solid a vehicle is drawn. */
+function createLegend(): void {
+  const stop = (rgb: typeof STOP_GREEN, key: string, label: string): string =>
+    `<span class="legend-item"><span class="swatch-stop" data-legend="${key}" style="background-color: ${cssColor(rgb)}"></span>${label}</span>`;
+  const vehicle = (rgb: typeof BUS_RGB, key: string, label: string): string =>
+    `<span class="legend-item"><span class="swatch-vehicle" data-legend="${key}" style="background-color: ${cssColor(rgb)}"></span>${label}</span>`;
+  const load = `linear-gradient(to right, ${cssColor(BUS_RGB, MIN_ALPHA)}, ${cssColor(BUS_RGB, MAX_ALPHA)})`;
+  const legend = createDiv(
+    `<div class="legend-group"><span class="legend-title">Stops · people waiting</span>` +
+      stop(STOP_GREEN, "stop-few", "0–4") +
+      stop(STOP_YELLOW, "stop-more", "5–9") +
+      stop(STOP_RED, "stop-many", "10+") +
+      `</div><div class="legend-group"><span class="legend-title">Vehicles</span>` +
+      vehicle(BUS_RGB, "bus", "Bus") +
+      vehicle(TRAIN_RGB, "train", "Train") +
+      `</div><div class="legend-group"><span class="legend-title">Load</span>` +
+      `<span class="legend-item">Empty<span class="swatch-load" data-legend="load" style="background-image: ${load}"></span>Full</span>` +
+      `<span class="legend-note">More solid = more passengers</span></div>` +
+      `<div class="legend-group legend-hint">Click a vehicle to follow it · point at a stop or a vehicle for details</div>`,
+  );
+  legend.addClass("legend");
+  legend.id("legend");
+  legend.position(LEGEND.x, LEGEND.y);
+  legend.style("width", `${String(LEGEND.width)}px`);
+  legend.style("height", `${String(LEGEND.height)}px`);
 }
 
 function doNothing(): void {
@@ -581,11 +718,35 @@ function pause(): void {
 
 function initLineSliders(): void {
   for (let i = 0; i < numLines; i++) {
+    const line = lines[i];
+    const kind = line?.type == "TRAIN_LINE" ? "train" : "bus";
+    const label = createFieldLabel(`${line?.name ?? ""} (${kind})`);
+    const plural = kind === "bus" ? "buses" : "trains";
+    label.attribute("title", `Time steps between ${plural} for line ${line?.name ?? ""}`);
+    lineLabels[i] = label;
     const slider = createSlider(1, 10, 5, 1);
-    slider.position(10, lineTimeOffsetsYInitPos + vehiclesTimeOffsetsYOffset * i + 30);
-    slider.style("width", "200px");
+    slider.style("width", `${String(CONTROL_WIDTH)}px`);
     lineTimeOffsetsSliders[i] = slider;
   }
+}
+
+// A box near the pointer, right edge at the pointer, bottom 0 px (vehicle) or 20 px (stop) above
+// it, wide enough for its longest line: white text on a dark panel, like the panels on the map.
+function drawHoverBox(textLines: string[], top: number, height: number): void {
+  push();
+  textSize(12);
+  const boxWidth = Math.max(120, ...textLines.map((l) => textWidth(l) + 16));
+  stroke(...PANEL_BORDER_RGB);
+  strokeWeight(1);
+  fill(0, 0, 0, 200);
+  rect(mouseX - boxWidth, top, boxWidth, height, PANEL_RADIUS);
+  noStroke();
+  fill(255);
+  textAlign(LEFT, CENTER);
+  textLines.forEach((textLine, i) => {
+    text(textLine, mouseX - boxWidth + 8, top + 10 + i * 15);
+  });
+  pop();
 }
 
 function drawInfo(): void {
@@ -600,12 +761,15 @@ function drawInfo(): void {
 
     // if we are over the vehicle
     if (abs(mouseX - pos.x) < 25 && abs(mouseY - pos.y) < 15) {
-      fill(0, 0, 0, 50);
-      rect(mouseX - 120, mouseY - 55, 120, 55);
-      fill(255);
-      text(`Num passengers: ${String(vehicle.numPassengers)}`, mouseX - 115, mouseY - 45);
-      text(`Capacity: ${String(vehicle.capacity)}`, mouseX - 115, mouseY - 30);
-      text(`CO2: ${String(vehicle.co2)}`, mouseX - 115, mouseY - 15);
+      drawHoverBox(
+        [
+          `Num passengers: ${String(vehicle.numPassengers)}`,
+          `Capacity: ${String(vehicle.capacity)}`,
+          `CO2: ${String(vehicle.co2)}`,
+        ],
+        mouseY - 55,
+        50,
+      );
       return;
     }
   }
@@ -618,10 +782,7 @@ function drawInfo(): void {
     pos.y = pos.y + imageY; //(windowHeight - imageHeight) / 2;
 
     if (abs(mouseX - pos.x) < 13 && abs(mouseY - pos.y) < 13) {
-      fill(0, 0, 0, 50);
-      rect(mouseX - 120, mouseY - 40, 120, 20);
-      fill(255);
-      text(`People waiting: ${String(stop.numPeople)}`, mouseX - 115, mouseY - 30);
+      drawHoverBox([`People waiting: ${String(stop.numPeople)}`], mouseY - 40, 20);
       break;
     }
   }
@@ -634,13 +795,17 @@ function drawObservedInfo(): void {
   }
   const textLines = observedVehicleText.split("\n");
   push();
+  stroke(...PANEL_BORDER_RGB);
+  strokeWeight(1);
   fill(0, 0, 0, 180);
   rect(
     observedInfoX,
     observedInfoY,
     observedInfoWidth,
     textLines.length * observedInfoLineHeight + 10,
+    PANEL_RADIUS,
   );
+  noStroke();
   fill(255);
   textSize(12);
   textAlign(LEFT, TOP);
@@ -663,8 +828,11 @@ function drawStatsPanel(): void {
   // 10 px inside the map, or inside the canvas when the window is too narrow to show the whole map
   const panelRight = Math.min(statsInfoMapRight, width) - 10;
   const panelX = Math.max(statsInfoMinX, panelRight - panelWidth);
+  stroke(...PANEL_BORDER_RGB);
+  strokeWeight(1);
   fill(0, 0, 0, 180);
-  rect(panelX, statsInfoY, panelWidth, textLines.length * statsInfoLineHeight + 10);
+  rect(panelX, statsInfoY, panelWidth, textLines.length * statsInfoLineHeight + 10, PANEL_RADIUS);
+  noStroke();
   fill(255);
   textAlign(LEFT, TOP);
   textLines.forEach((textLine, i) => {

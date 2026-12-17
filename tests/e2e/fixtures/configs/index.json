@@ -1,7 +1,7 @@
 [
   { "case": 37, "name": "bus-only", "port": 7780 },
   { "case": 38, "name": "train-only", "port": 7781 },
-  { "case": 39, "name": "three-lines", "port": 7782 },
+  { "case": 39, "name": "three-lines", "port": 7782, "pageCase": 97 },
   { "case": 40, "name": "empty-storage", "port": 7783 },
   { "case": 41, "name": "full-bus", "port": 7784 },
   { "case": 42, "name": "odd-format", "port": 7785 }

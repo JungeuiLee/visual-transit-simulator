@@ -109,7 +109,8 @@ export class VtsPage {
 
   constructor(readonly page: Page) {}
 
-  static async open(page: Page): Promise<VtsPage> {
+  /** Opens the page and waits for initLines and the sliders: one for the time steps, one per line (two in the default config). */
+  static async open(page: Page, sliders = 3): Promise<VtsPage> {
     const vp = new VtsPage(page);
     await page.addInitScript(INIT_SCRIPT);
     await page.route('**/styles/v1/**', (route) => {
@@ -144,7 +145,7 @@ export class VtsPage {
     });
     await page.goto(pageUrl());
     await expect.poll(() => vp.received.some((f) => f.data.command === 'initLines'), { timeout: 10_000 }).toBe(true);
-    await expect.poll(() => page.locator('input[type=range]').count()).toBe(3);
+    await expect.poll(() => page.locator('input[type=range]').count()).toBe(sliders);
     const box = await page.locator('canvas').first().boundingBox();
     if (!box) throw new Error('no canvas on the page');
     vp.canvasOrigin = { x: box.x, y: box.y };
@@ -301,6 +302,15 @@ export function near(a: [number, number, number], b: [number, number, number], t
 }
 export const isWhite = (p: [number, number, number]) => p.every((v) => v >= 235);
 export const isDark = (p: [number, number, number]) => p.every((v) => v <= 60);
+
+// ------------------------------------------------------- the route lines
+// The lines between the stops of a route: light grey, 4 px wide.
+export const ROUTE_RGB: [number, number, number] = [160, 168, 180];
+/** A pixel that is more line than map: closer to the route colour than to the grey map (anti-aliased edges count when over half covered). */
+export function isRoute(p: [number, number, number]): boolean {
+  const dist = (c: [number, number, number]) => Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]);
+  return dist(ROUTE_RGB) < dist(MAP_BG);
+}
 
 // ------------------------------------------------------- the body of a vehicle
 // The body is drawn see-through: the fewer passengers, the more of the map shows through it.

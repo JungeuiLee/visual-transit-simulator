@@ -22,7 +22,7 @@ const DEFAULT_CONFIG = path.join(ROOT, 'resources/config.txt');
 const TEST_CONFIG = path.join(__dirname, 'fixtures/test-config.txt');
 const CONFIGS_DIR = path.join(__dirname, 'fixtures/configs');
 // cases 37–42: other configuration files, each on its own fresh deterministic server
-const CONFIGS: Array<{ case: number; name: string; port: number }> = JSON.parse(
+const CONFIGS: Array<{ case: number; name: string; port: number; pageCase?: number }> = JSON.parse(
   fs.readFileSync(path.join(CONFIGS_DIR, 'index.json'), 'utf8'),
 );
 
@@ -79,15 +79,18 @@ export default defineConfig({
     { name: 'deterministic', testMatch: /(deterministic|line-issue|occupancy|vehicle-co2|stop-colors)\.spec\.ts/, use: { baseURL: baseURL(PORTS.deterministic) } },
     // normal server, default config
     { name: 'random', testMatch: /(random-passengers|protocol|simulation)\.spec\.ts/, use: { baseURL: baseURL(PORTS.random) } },
-    // the GUI cases, the vehicle type filter (cases 70–74) and the stats panel (cases 80–86), which open the page
-    { name: 'gui', testMatch: /(gui|vehicle-filter|stats-panel)\.spec\.ts/, use: { baseURL: baseURL(PORTS.random) } },
+    // the GUI cases, the vehicle type filter (cases 70–74) and the stats panel (cases 80–86) and the page design (cases 90–96), which open the page
+    { name: 'gui', testMatch: /(gui|vehicle-filter|stats-panel|page-design)\.spec\.ts/, use: { baseURL: baseURL(PORTS.random) } },
     // fixtures/test-config.txt (VTS_CONFIG)
     { name: 'testconfig', testMatch: /test-config\.spec\.ts/, use: { baseURL: baseURL(PORTS.testconfig) } },
-    // fixtures/configs/<name>.txt, deterministic: one project per file, running only that file's case
+    // fixtures/configs/<name>.txt, deterministic: one project per file, running only that file's case,
+    // and its page case (`pageCase` in index.json, config-page.spec.ts) when it has one. config-page sorts
+    // before configs, so the page case runs first: it opens the page but never clicks Start, so the
+    // passenger counters of the fresh server are still at zero for the file's case.
     ...CONFIGS.map((c) => ({
       name: `config-${c.name}`,
-      testMatch: /configs\.spec\.ts/,
-      grep: new RegExp(`case ${c.case}:`),
+      testMatch: /(configs|config-page)\.spec\.ts/,
+      grep: new RegExp(`case (${[c.case, ...(c.pageCase ? [c.pageCase] : [])].join('|')}):`),
       use: { baseURL: baseURL(c.port) },
     })),
   ],
