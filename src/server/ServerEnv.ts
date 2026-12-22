@@ -1,6 +1,6 @@
 /**
- * The environment variables of the contract (README "The contract", points 5 and 6), and PORT
- * for the e2e suite, which runs several servers side by side. Read once when the server starts
+ * The environment variables of the contract (`docs/DEVELOPMENT.md`, "Environment variables"), and
+ * PORT for the e2e suite, which runs several servers side by side. Read once when the server starts
  * (docs/rpi/03-server/plan.md D9, D10).
  *
  * In Java the configuration file comes from the classpath (WebServerSession.java:40) and the
