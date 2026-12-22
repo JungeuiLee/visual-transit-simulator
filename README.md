@@ -1,8 +1,7 @@
 # VTS TypeScript port
 
 This repository is a TypeScript port of the **Visual Transit Simulator (VTS)**, a Java application
-that simulates buses and trains on the University of Minnesota campus
-([CSCI4821Fall2026/vts](https://github.com/CSCI4821Fall2026/vts)). A Node.js server runs one
+that simulates buses and trains on the University of Minnesota campus. A Node.js server runs one
 simulation per browser connection and sends its state over a WebSocket. A p5.js page draws the
 vehicles and stops on a Mapbox map. The port keeps the Java application's behaviour, quirks
 included; the few known differences are listed at the end. On top of it, the port adds line
