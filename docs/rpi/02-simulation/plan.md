@@ -170,7 +170,7 @@ non-ASCII digits in `Integer.parseInt`; we throw for both. No real config uses t
   behavioural difference; anything kept on purpose (Q1–Q8) goes under "Deviations".
 - **check** — `npm run check` is green.
 
-Java paths are relative to `../vts/app/src/main/java/edu/umn/cs/csci3081w/project/webserver/`.
+Java paths are relative to `../vts/app/src/main/java/…/webserver/`.
 
 ---
 

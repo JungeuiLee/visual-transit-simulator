@@ -157,7 +157,7 @@ so they live for the whole process and are never reset.
 ### D11. Console output
 
 Console output is not part of the contract (`README.md:59`; CLAUDE.md now says so). The server keeps the three
-Java lines at their Java places (`class loaded class edu.umn.cs.csci3081w.project.webserver.WebServerSession`,
+Java lines at their Java places (`class loaded class <package>.webserver.WebServerSession`,
 `session opened`, `session closed`) and `console.error(e)` in `onError`, because they are one line each. No test
 checks console text. An abrupt disconnect prints only `session closed`. The `VTS listening on …` line in
 `main.ts` stays.

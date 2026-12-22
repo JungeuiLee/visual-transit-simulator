@@ -7,7 +7,7 @@ The model (01) and the simulation (02) are already ported; see `docs/rpi/02-simu
 
 References:
 
-- `File.java:line` is relative to `../vts/app/src/main/java/edu/umn/cs/csci3081w/project/webserver/`.
+- `File.java:line` is relative to `../vts/app/src/main/java/…/webserver/`.
 - `build.gradle:line` is `../vts/app/build.gradle`.
 - `sketch.js:line` and `project.html:line` are in `../vts/app/src/main/webapp/web_graphics/`.
 - `README.md:line` is this repo's README; `vts/README.md:line` is `../vts/README.md`.
@@ -129,13 +129,13 @@ The GUI page is the one named in `vts/README.md:64` and `README.md:63`:
 
 ### 3.2 Every console message of this layer
 
-| Text (exact)                                                                 | Stream | Where                      | When                                       |
-| ---------------------------------------------------------------------------- | ------ | -------------------------- | ------------------------------------------ |
-| `class loaded class edu.umn.cs.csci3081w.project.webserver.WebServerSession` | stdout | `WebServerSession.java:24` | each new connection, before `onOpen`       |
-| `session opened`                                                             | stdout | `WebServerSession.java:35` | first statement of `onOpen`                |
-| `session closed`                                                             | stdout | `WebServerSession.java:92` | `onClose`, for every way a connection ends |
-| stack trace of the exception                                                 | stderr | `WebServerSession.java:82` | `onError`                                  |
-| stack trace of the `IOException`                                             | stderr | `WebServerSession.java:76` | `sendText` failed (not observed)           |
+| Text (exact)                                              | Stream | Where                      | When                                       |
+| --------------------------------------------------------- | ------ | -------------------------- | ------------------------------------------ |
+| `class loaded class <package>.webserver.WebServerSession` | stdout | `WebServerSession.java:24` | each new connection, before `onOpen`       |
+| `session opened`                                          | stdout | `WebServerSession.java:35` | first statement of `onOpen`                |
+| `session closed`                                          | stdout | `WebServerSession.java:92` | `onClose`, for every way a connection ends |
+| stack trace of the exception                              | stderr | `WebServerSession.java:82` | `onError`                                  |
+| stack trace of the `IOException`                          | stderr | `WebServerSession.java:76` | `sendText` failed (not observed)           |
 
 The simulation layer prints the `start` and step messages (R2§6.1); during a session they appear between
 `session opened` and `session closed`. Because stack traces go to stderr and the other lines to
@@ -405,9 +405,8 @@ Text summarised point by point (the README numbers them 1, 2, 3, 5, 6, 7; there 
    gets its own simulation, created from the configuration file when the connection opens**, "exactly as
    the Java `WebServerSession` does".
 3. **Behaviour** (`:65`): same configuration file + same sequence of commands → same output as Java.
-   `:59`: graded by tests "which talk to your server exactly as the browser page does" and a GUI
-   walk-through. "Anything not listed here (console output, the names of your files, the structure of
-   your code) is yours to decide."
+   `:59`: checked by tests that talk to the server exactly as the browser page does, and by a GUI
+   walk-through. Anything not listed here (console output, file names, code structure) is free.
 4. **`VTS_CONFIG`** (`:67`): the server reads the configuration file from the path in `VTS_CONFIG`; when
    the variable is not set, it reads the copy of `config.txt` committed in the repo
    (in this repo: `resources/config.txt`, byte-identical to the Java one, P2 Q7/Step 0).

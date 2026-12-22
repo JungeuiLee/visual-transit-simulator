@@ -77,7 +77,7 @@ interface CheckboxElement extends p5.Element {
 declare const MAPBOX_TOKEN: string;
 const key = MAPBOX_TOKEN;
 
-let mapImg: p5.Image; // UMN Image generated from myMap
+let mapImg: p5.Image; // map image generated from myMap
 let myMap: MappaStaticMap; // Map from mappa
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- set and never read
 let imageWidth: number;

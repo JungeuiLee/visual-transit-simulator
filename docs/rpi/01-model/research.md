@@ -1,8 +1,8 @@
 # 01-model — Research
 
-Scope: every class in `../vts/app/src/main/java/edu/umn/cs/csci3081w/project/model/`.
+Scope: every class in `../vts/app/src/main/java/…/model/`.
 References are `File.java:line` relative to that directory unless a path is given.
-Caller context comes from `../vts/app/src/main/java/edu/umn/cs/csci3081w/project/webserver/`
+Caller context comes from `../vts/app/src/main/java/…/webserver/`
 (`ConfigManager.java`, `VisualTransitSimulator.java`, `GetVehiclesCommand.java`).
 The Java toolchain is Java 21 (`../vts/app/build.gradle:21`).
 

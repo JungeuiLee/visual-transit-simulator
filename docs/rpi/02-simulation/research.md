@@ -7,8 +7,8 @@ Scope: the simulation package of the Java VTS:
 and call the simulator and the commands; the server itself is the next cycle.
 
 References are `File.java:line` relative to
-`../vts/app/src/main/java/edu/umn/cs/csci3081w/project/webserver/` unless a path is given.
-`model/X.java` means `../vts/app/src/main/java/edu/umn/cs/csci3081w/project/model/X.java`.
+`../vts/app/src/main/java/…/webserver/` unless a path is given.
+`model/X.java` means `../vts/app/src/main/java/…/model/X.java`.
 `sketch.js` means `../vts/app/src/main/webapp/web_graphics/sketch.js`.
 "R1#n" refers to item n of the list "Strange or tricky behaviour" in
 `docs/rpi/01-model/research.md`.
@@ -645,18 +645,18 @@ A `null` String in `addProperty` prints as `null` (observed); no command can pro
 
 ### 6.1 `System.out.println` (stdout)
 
-| #   | Exact text                                                                                                         | Where                                 | When                                                                                                              |
-| --- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| 1   | `class loaded ` + `this.getClass()` → `class loaded class edu.umn.cs.csci3081w.project.webserver.WebServerSession` | `WebServerSession.java:24`            | each time a `WebServerSession` object is constructed (server cycle)                                               |
-| 2   | `session opened`                                                                                                   | `WebServerSession.java:35`            | start of `onOpen`, before the simulator is built                                                                  |
-| 3   | `////Simulation Routes////` + every `Route.report`                                                                 | `VisualTransitSimulator.java:53-56`   | simulator constructor, **only if `LOGGING`** (always `false`)                                                     |
-| 4   | `Time between vehicles for route  <i>: <value>` (two spaces)                                                       | `StartCommand.java:36-37`             | `start`, once per array element, in order                                                                         |
-| 5   | `Number of time steps for simulation is: <n>`                                                                      | `StartCommand.java:39`                | `start`, after 4                                                                                                  |
-| 6   | `Starting simulation`                                                                                              | `StartCommand.java:40`                | `start`, after 5, before `simulator.start`                                                                        |
-| 7   | `~~~~The simulation time is now at time step <n>~~~~`                                                              | `VisualTransitSimulator.java:91-92`   | each `update()` that is not paused and has `simulationTimeElapsed <= numTimeSteps`, before vehicles are generated |
-| 8   | `Vehicle.report` per active vehicle that is not complete                                                           | `VisualTransitSimulator.java:135-137` | `update()`, **only if `LOGGING`**                                                                                 |
-| 9   | `Route.report` per route                                                                                           | `VisualTransitSimulator.java:144-146` | `update()`, **only if `LOGGING`**                                                                                 |
-| 10  | `session closed`                                                                                                   | `WebServerSession.java:92`            | `onClose`                                                                                                         |
+| #   | Exact text                                                                                      | Where                                 | When                                                                                                              |
+| --- | ----------------------------------------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1   | `class loaded ` + `this.getClass()` → `class loaded class <package>.webserver.WebServerSession` | `WebServerSession.java:24`            | each time a `WebServerSession` object is constructed (server cycle)                                               |
+| 2   | `session opened`                                                                                | `WebServerSession.java:35`            | start of `onOpen`, before the simulator is built                                                                  |
+| 3   | `////Simulation Routes////` + every `Route.report`                                              | `VisualTransitSimulator.java:53-56`   | simulator constructor, **only if `LOGGING`** (always `false`)                                                     |
+| 4   | `Time between vehicles for route  <i>: <value>` (two spaces)                                    | `StartCommand.java:36-37`             | `start`, once per array element, in order                                                                         |
+| 5   | `Number of time steps for simulation is: <n>`                                                   | `StartCommand.java:39`                | `start`, after 4                                                                                                  |
+| 6   | `Starting simulation`                                                                           | `StartCommand.java:40`                | `start`, after 5, before `simulator.start`                                                                        |
+| 7   | `~~~~The simulation time is now at time step <n>~~~~`                                           | `VisualTransitSimulator.java:91-92`   | each `update()` that is not paused and has `simulationTimeElapsed <= numTimeSteps`, before vehicles are generated |
+| 8   | `Vehicle.report` per active vehicle that is not complete                                        | `VisualTransitSimulator.java:135-137` | `update()`, **only if `LOGGING`**                                                                                 |
+| 9   | `Route.report` per route                                                                        | `VisualTransitSimulator.java:144-146` | `update()`, **only if `LOGGING`**                                                                                 |
+| 10  | `session closed`                                                                                | `WebServerSession.java:92`            | `onClose`                                                                                                         |
 
 `<i>`, `<value>`, `<n>` are Java `int`s concatenated into the string (no decimals).
 No command and no other simulator method prints anything. The model classes print only through
