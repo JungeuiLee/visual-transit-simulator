@@ -41,7 +41,7 @@ version, which of them catches it?
 
    ```text
    TypeScript file: /tmp/vts-guardrails/src/model/Route.ts
-   Java file: /Users/jaylee/Desktop/csci4821/csci4821-pi1/vts/app/src/main/java/edu/umn/cs/csci3081w/project/model/Route.java
+   Java file: <the Java source folder>/edu/umn/cs/csci3081w/project/model/Route.java
    ```
 
    It was not told that there was a bug. Each run was done once; no run was repeated because it
@@ -121,8 +121,8 @@ the unit tests would have missed these two bugs.
 ### Findings on code with no Java version (not counted as false alarms)
 
 `Bus.ts`, `Train.ts` and `VisualTransitSimulator.ts` contain the added features. These findings are
-true: the code is not in Java, on purpose (README, "Added features"). They are listed separately,
-as agreed before the runs.
+true: the code is not in Java, on purpose (`docs/DEVELOPMENT.md`, "Added features"). They are listed
+separately, as agreed before the runs.
 
 | Run (file)                          | Findings on added code                                                                                                                                                        |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

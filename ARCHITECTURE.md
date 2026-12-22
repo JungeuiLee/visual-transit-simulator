@@ -1,9 +1,9 @@
 # Architecture
 
 How the TypeScript port of the Visual Transit Simulator (VTS) is organised, and how it maps to the
-Java application ([CSCI4821Fall2026/vts](https://github.com/CSCI4821Fall2026/vts)). How to install
-and run the port is in `README.md`. The added features (line issues, the observed vehicle and its
-CO2 history, and the new page) have no Java class; they are described in "Added features" below.
+original Java version. How to install and run the port is in `README.md` (short) and
+`docs/DEVELOPMENT.md` (details). The added features (line issues, the observed vehicle and its CO2
+history, and the new page) have no Java class; they are described in "Added features" below.
 
 ## Layers
 

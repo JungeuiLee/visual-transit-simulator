@@ -14,7 +14,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(HERE, "../../public");
 const DEFAULT_CONFIG = path.resolve(HERE, "../../resources/config.txt");
 
-// Read once, when the server starts (README "The contract", points 5 and 6).
+// Read once, when the server starts (`docs/DEVELOPMENT.md`, "Environment variables").
 const env = readServerEnv(process.env, DEFAULT_CONFIG);
 if (env.deterministic) {
   PassengerFactory.DETERMINISTIC = true;
