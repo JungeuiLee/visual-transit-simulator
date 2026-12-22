@@ -1,7 +1,7 @@
 # Development
 
 Technical details of the TypeScript port of the **Visual Transit Simulator (VTS)**. The original
-Java version simulates buses and trains on the University of Minnesota campus. A Node.js server runs
+Java version simulates buses and trains on a university campus in Minneapolis. A Node.js server runs
 one simulation per browser connection and sends its state over a WebSocket. A p5.js page draws the
 vehicles and stops on a Mapbox map. The port keeps the Java application's behaviour, quirks
 included; the few known differences are listed at the end. On top of it, the port adds line issues,

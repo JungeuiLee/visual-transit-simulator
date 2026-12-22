@@ -41,7 +41,7 @@ version, which of them catches it?
 
    ```text
    TypeScript file: /tmp/vts-guardrails/src/model/Route.ts
-   Java file: <the Java source folder>/edu/umn/cs/csci3081w/project/model/Route.java
+   Java file: <the Java source folder>/model/Route.java
    ```
 
    It was not told that there was a bug. Each run was done once; no run was repeated because it

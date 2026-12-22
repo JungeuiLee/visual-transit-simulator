@@ -98,7 +98,7 @@ has severity `error`, and a `PostToolUse` hook runs them after every edit to a f
 
 ## Java → TypeScript mapping
 
-Java paths are relative to `../vts/app/src/main/`; `…/` stands for `java/edu/umn/cs/csci3081w/project/`.
+Java paths are relative to `../vts/app/src/main/`; `…/` stands for `java/<project package>/`.
 Each Java class becomes one module with the same name, exporting one class with the same methods
 and fields. Rows in _italics_ are TypeScript modules with no Java class: they stand in for a part
 of the Java runtime, a library or the servlet container.

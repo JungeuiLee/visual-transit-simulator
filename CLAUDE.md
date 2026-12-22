@@ -1,7 +1,7 @@
 # VTS TypeScript port
 
 TypeScript port of the Java **Visual Transit Simulator** (VTS). The Java application is
-in `../vts` (read-only, next to this repo). It simulates buses and trains on the UMN
+in `../vts` (read-only, next to this repo). It simulates buses and trains on a university
 campus: a Node server runs one simulation per WebSocket connection, and a p5.js page
 draws it on a Mapbox map.
 

@@ -108,7 +108,7 @@ Each module step below ends with these boxes:
   something we keep on purpose (D3–D6), write it under "Deviations" at the end of this file.
 - **check** — `npm run check` is green (format, lint, typecheck, arch, unit, e2e).
 
-Java paths below are relative to `../vts/app/src/main/java/edu/umn/cs/csci3081w/project/model/`.
+Java paths below are relative to `../vts/app/src/main/java/…/model/`.
 
 ---
 
